@@ -52,6 +52,11 @@ install: ## Build and install the reth binary under `$(CARGO_HOME)/bin`.
 build: ## Build the reth binary into `target` directory.
 	VERGEN_IDEMPOTENT=0 cargo build --bin reth --features "$(FEATURES)" --profile "$(PROFILE)"
 
+.PHONY: build-pgo
+build-pgo: ## Build a native Reth binary with profile-guided optimization.
+	@PROFILE="$(PROFILE)" FEATURES="$(FEATURES)" CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" \
+		scripts/build-pgo.sh "$(PGO_WORKLOAD)"
+
 # Environment variables for reproducible builds
 # Set timestamp from last git commit for reproducible builds
 SOURCE_DATE ?= $(shell git log -1 --pretty=%ct)

@@ -128,6 +128,45 @@ You can build with maximum performance optimizations using:
 RUSTFLAGS="-C target-cpu=native" cargo build --profile maxperf
 ```
 
+### Profile-guided optimization (PGO)
+
+On Linux or macOS, build a native Reth binary with a profile from your workload.
+Run these commands from a checkout of the SatoshiAndKin Reth fork. Install the
+LLVM tools for the same Rust toolchain that builds Reth.
+
+```bash
+rustup component add llvm-tools-preview
+make build-pgo PROFILE=maxperf PGO_WORKLOAD=/absolute/path/to/train-reth.sh
+```
+
+`PGO_WORKLOAD` is an executable script. It receives the absolute path to the
+instrumented Reth binary as its first argument. Run that binary against a
+representative workload, such as block execution or an RPC replay. Use a
+separate data directory. Let Reth exit normally or shut it down gracefully and
+wait for it to exit so LLVM can write the profile. Return a nonzero status if
+the workload fails.
+
+For example, a training script for block imports can use an RLP fixture and an
+empty data directory:
+
+```bash
+#!/usr/bin/env bash
+set -e
+exec "$1" import --chain /path/to/genesis.json \
+  --datadir /path/to/empty-training-db --fail-on-invalid-block /path/to/blocks.rlp
+```
+
+The build creates a fresh directory under `${CARGO_TARGET_DIR:-target}/pgo`.
+It profiles Rust code and uses the same Cargo profile, features, and base
+compiler flags for both builds.
+Select features with `FEATURES` and pass custom compiler flags with
+`RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS`. On success, the command prints the
+optimized binary path. The run directory also contains the merged profile.
+
+To measure the effect of PGO, compare with a regular build from the same
+revision, toolchain, Cargo profile, features, and compiler flags. Use a
+representative workload that you held out of training.
+
 ## Troubleshooting
 
 ### Command is not found
