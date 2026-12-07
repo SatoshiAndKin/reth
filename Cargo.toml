@@ -648,6 +648,8 @@ tikv-jemalloc-sys = "0.6"
 tikv-jemallocator = "0.6"
 tracy-client = { version = "0.18.0", features = ["demangle"] }
 snmalloc-rs = { version = "0.3.7", features = ["build_cc"] }
+mimalloc = { version = "0.1.52", default-features = false }
+dlmalloc = { version = "0.2.14", default-features = false, features = ["global"] }
 
 aes = "0.8.1"
 anyhow = "1.0"

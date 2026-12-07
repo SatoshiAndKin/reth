@@ -1,16 +1,20 @@
 //! Custom allocator implementation.
 //!
-//! We provide support for jemalloc and snmalloc on unix systems, and prefer jemalloc if both are
-//! enabled.
+//! On Unix, allocator features take precedence in this order: jemalloc, snmalloc, mimalloc, and
+//! dlmalloc. Dlmalloc is available on Linux and macOS. The system allocator is the fallback.
 
-// We provide jemalloc allocator support, alongside snmalloc. If both features are enabled, jemalloc
-// is prioritized.
 std::cfg_select! {
     all(feature = "jemalloc", unix) => {
         type AllocatorInner = tikv_jemallocator::Jemalloc;
     }
     all(feature = "snmalloc", unix) => {
         type AllocatorInner = snmalloc_rs::SnMalloc;
+    }
+    all(feature = "mimalloc", unix) => {
+        type AllocatorInner = mimalloc::MiMalloc;
+    }
+    all(feature = "dlmalloc", any(target_os = "linux", target_os = "macos")) => {
+        type AllocatorInner = dlmalloc::GlobalDlmalloc;
     }
     _ => {
         type AllocatorInner = std::alloc::System;
@@ -22,13 +26,19 @@ std::cfg_select! {
 #[cfg(all(feature = "jemalloc", unix))]
 pub use tikv_jemalloc_sys;
 
-// This is to prevent clippy unused warnings when we do `--all-features`
-std::cfg_select! {
-    all(feature = "snmalloc", feature = "jemalloc", unix) => {
-        use snmalloc_rs as _;
-    }
-    _ => {}
-}
+// Keep unused dependency checks satisfied when Cargo enables several allocators.
+#[cfg(all(feature = "snmalloc", feature = "jemalloc", unix))]
+use snmalloc_rs as _;
+
+#[cfg(all(feature = "mimalloc", any(feature = "jemalloc", feature = "snmalloc"), unix))]
+use mimalloc as _;
+
+#[cfg(all(
+    feature = "dlmalloc",
+    any(feature = "jemalloc", feature = "snmalloc", feature = "mimalloc"),
+    any(target_os = "linux", target_os = "macos")
+))]
+use dlmalloc as _;
 
 std::cfg_select! {
     feature = "tracy-allocator" => {

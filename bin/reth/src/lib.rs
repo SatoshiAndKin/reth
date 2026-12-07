@@ -28,6 +28,11 @@
 //!   Use `--no-default-features` when enabling this, as jemalloc takes precedence.
 //! - `snmalloc-native`: Uses snmalloc with native CPU optimizations. Use `--no-default-features`
 //!   when enabling this.
+//! - `mimalloc`: Uses [mimalloc](https://github.com/microsoft/mimalloc) as the global allocator on
+//!   Unix. Use `--no-default-features` and select only one allocator feature.
+//! - `dlmalloc`: Uses [dlmalloc](https://github.com/alexcrichton/dlmalloc-rs) as the global
+//!   allocator on Linux and macOS. Use `--no-default-features` and select only one allocator
+//!   feature.
 //!
 //! ### Log Level Features
 //!

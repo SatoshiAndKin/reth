@@ -186,6 +186,9 @@ snmalloc-native = [
     "reth-ethereum-cli/snmalloc-native",
 ]
 
+mimalloc = ["reth-cli-util/mimalloc"]
+dlmalloc = ["reth-cli-util/dlmalloc"]
+
 min-error-logs = [
     "tracing/release_max_level_error",
     "reth-ethereum-cli/min-error-logs",
