@@ -11,9 +11,8 @@ use std::{
 
 use crate::server::MethodResponse;
 use futures_util::future::Either;
-use jsonrpsee_types::{ErrorObject, Id};
+use jsonrpsee_types::{request_codec::RawValue, ErrorObject, Id};
 use pin_project::pin_project;
-use serde_json::value::RawValue;
 use tower::layer::{
     util::{Identity, Stack},
     LayerFn,

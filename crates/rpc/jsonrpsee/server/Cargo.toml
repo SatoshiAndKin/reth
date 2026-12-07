@@ -39,6 +39,9 @@ tokio-tungstenite = { workspace = true }
 tower = { workspace = true, features = ["util"] }
 tracing = { workspace = true, features = ["std"] }
 
+[features]
+sonic-rs = ["jsonrpsee-core/sonic-rs", "jsonrpsee-types/sonic-rs"]
+
 [dev-dependencies]
 jsonrpsee-test-utils = { path = "../test-utils" }
 test-case.workspace = true
