@@ -39,8 +39,11 @@ use crate::{ConnectionPermit, HttpBody};
 use futures_util::{future, ready};
 use hyper::body::{Bytes, Frame};
 use hyper_util::rt::{TokioExecutor, TokioIo, TokioTimer};
-use jsonrpsee_core::{middleware::Notification, BoxError, JsonRawValue};
-use jsonrpsee_types::TwoPointZero;
+use jsonrpsee_core::{middleware::Notification, BoxError};
+use jsonrpsee_types::{
+    request_codec::{self, RawRequestValue},
+    TwoPointZero,
+};
 use pin_project::pin_project;
 use serde::{Deserialize, Deserializer};
 use tokio::{
@@ -159,9 +162,11 @@ where
 }
 
 /// Deserializes a JSON-RPC notification, rejecting objects that contain an `id` member.
-pub(crate) fn deserialize_notification(data: &[u8]) -> Result<Notification<'_>, serde_json::Error> {
-    let notif = serde_json::from_slice::<NotificationWithoutId<'_>>(data)?;
-    Ok(Notification::new(notif.method, notif.params.map(Cow::Borrowed)))
+pub(crate) fn deserialize_notification(
+    data: &[u8],
+) -> Result<Notification<'_>, request_codec::Error> {
+    let notif = request_codec::from_slice::<NotificationWithoutId<'_>>(data)?;
+    Ok(Notification::new(notif.method, notif.params.map(|raw| raw.0)))
 }
 
 #[derive(Deserialize)]
@@ -171,7 +176,7 @@ struct NotificationWithoutId<'a> {
     #[serde(borrow)]
     method: Cow<'a, str>,
     #[serde(borrow)]
-    params: Option<&'a JsonRawValue>,
+    params: Option<RawRequestValue<'a>>,
     #[serde(default, rename = "id", deserialize_with = "reject_notification_id")]
     _id: (),
 }

@@ -26,8 +26,9 @@
 
 use std::time::Duration;
 
-use jsonrpsee_types::{ErrorCode, ErrorObject, Id, InvalidRequest, Response, ResponsePayload};
-use serde_json::value::RawValue;
+use jsonrpsee_types::{
+    request_codec, ErrorCode, ErrorObject, Id, InvalidRequest, Response, ResponsePayload,
+};
 use tokio::sync::mpsc;
 
 use super::{DisconnectError, SendTimeoutError, TrySendError};
@@ -119,11 +120,13 @@ impl MethodSink {
 
 /// Distinguish malformed JSON from an invalid request and recover its [`Id`] when possible.
 pub fn prepare_error(data: &[u8]) -> (Id<'_>, ErrorCode) {
-    let Ok(value) = serde_json::from_slice::<&RawValue>(data) else {
+    if request_codec::from_slice::<request_codec::RawRequestValue<'_>>(data).is_err() {
         return (Id::Null, ErrorCode::ParseError);
-    };
-    let id = if value.get().starts_with('{') {
-        serde_json::from_slice::<InvalidRequest>(data).map(|request| request.id).unwrap_or(Id::Null)
+    }
+    let id = if data.trim_ascii_start().starts_with(b"{") {
+        request_codec::from_slice::<InvalidRequest>(data)
+            .map(|request| request.id)
+            .unwrap_or(Id::Null)
     } else {
         Id::Null
     };
