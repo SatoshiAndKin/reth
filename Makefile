@@ -55,7 +55,7 @@ build: ## Build the reth binary into `target` directory.
 .PHONY: build-pgo
 build-pgo: ## Build a native Reth binary with profile-guided optimization.
 	@PROFILE="$(PROFILE)" FEATURES="$(FEATURES)" CARGO_TARGET_DIR="$(CARGO_TARGET_DIR)" \
-		scripts/build-pgo.sh "$(PGO_WORKLOAD)"
+		NO_DEFAULT_FEATURES="$(NO_DEFAULT_FEATURES)" scripts/build-pgo.sh "$(PGO_WORKLOAD)"
 
 # Environment variables for reproducible builds
 # Set timestamp from last git commit for reproducible builds

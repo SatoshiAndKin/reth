@@ -32,6 +32,9 @@ mkdir "$raw_dir"
 trap 'rm -rf -- "$raw_dir"' EXIT
 echo "PGO build directory: $run_dir" >&2
 
+# Cargo must create its own jobserver for native build scripts.
+unset MAKEFLAGS MFLAGS
+
 # Encode flags so the profile path may contain spaces.
 separator=$'\x1f'
 if [[ ${CARGO_ENCODED_RUSTFLAGS+x} ]]; then
@@ -43,6 +46,9 @@ else
     rustflags=
 fi
 build_flags=(--locked --bin reth --profile "$profile" --target "$target" --target-dir "$run_dir")
+if [[ ${NO_DEFAULT_FEATURES:-0} == 1 ]]; then
+    build_flags+=(--no-default-features)
+fi
 if [[ -n ${FEATURES:-} ]]; then
     build_flags+=(--features "$FEATURES")
 fi

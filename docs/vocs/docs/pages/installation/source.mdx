@@ -159,8 +159,9 @@ exec "$1" import --chain /path/to/genesis.json \
 The build creates a fresh directory under `${CARGO_TARGET_DIR:-target}/pgo`.
 It profiles Rust code and uses the same Cargo profile, features, and base
 compiler flags for both builds.
-Select features with `FEATURES` and pass custom compiler flags with
-`RUSTFLAGS` or `CARGO_ENCODED_RUSTFLAGS`. On success, the command prints the
+Select features with `FEATURES`. Set `NO_DEFAULT_FEATURES=1` to disable the
+default features. Pass custom compiler flags with `RUSTFLAGS` or
+`CARGO_ENCODED_RUSTFLAGS`. On success, the command prints the
 optimized binary path. The run directory also contains the merged profile.
 
 To measure the effect of PGO, compare with a regular build from the same
