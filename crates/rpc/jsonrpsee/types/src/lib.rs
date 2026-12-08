@@ -35,6 +35,9 @@
 
 extern crate alloc;
 
+#[doc(hidden)]
+pub mod request_codec;
+
 /// JSON-RPC params related types.
 pub mod params;
 

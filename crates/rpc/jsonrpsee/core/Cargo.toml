@@ -40,6 +40,7 @@ pin-project = { workspace = true, optional = true }
 
 [features]
 default = []
+sonic-rs = ["jsonrpsee-types/sonic-rs"]
 http-helpers = ["bytes", "futures-util", "http-body", "http-body-util", "http"]
 server = [
     "bytes",

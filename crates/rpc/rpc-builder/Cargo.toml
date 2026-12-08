@@ -58,6 +58,9 @@ alloy-network.workspace = true
 alloy-rpc-client = { workspace = true, features = ["reqwest", "ws", "ipc"] }
 alloy-transport.workspace = true
 
+[features]
+sonic-rs = ["jsonrpsee/sonic-rs"]
+
 [dev-dependencies]
 reth-ethereum-primitives.workspace = true
 reth-network-peers.workspace = true

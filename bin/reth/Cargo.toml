@@ -103,6 +103,8 @@ default = [
     "portable",
 ]
 
+sonic-rs = ["reth-rpc-builder/sonic-rs"]
+
 jit = [
     "reth-ethereum-cli/jit",
     "reth-node-ethereum/jit",
