@@ -248,9 +248,9 @@ impl Methods {
         &self,
         request: &str,
         buf_size: usize,
-    ) -> Result<(String, mpsc::Receiver<String>), serde_json::Error> {
+    ) -> Result<(String, mpsc::Receiver<String>), jsonrpsee_types::request_codec::Error> {
         tracing::trace!("[Methods::raw_json_request] Request: {:?}", request);
-        let req: Request = serde_json::from_str(request)?;
+        let req: Request = jsonrpsee_types::request_codec::from_str(request)?;
         let (resp, rx) = self.inner_call(req, buf_size, mock_subscription_permit()).await;
 
         Ok((resp, rx))

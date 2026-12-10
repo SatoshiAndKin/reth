@@ -104,7 +104,7 @@ impl RpcServiceT for RpcService {
 
         let Request { id, method, params, .. } = req;
         let params = jsonrpsee_types::Params::new(
-            params.as_ref().map(|p| serde_json::value::RawValue::get(p)),
+            params.as_deref().map(jsonrpsee_types::request_codec::RawValue::get),
         );
 
         let Some(method) = self.methods.method(&method) else {

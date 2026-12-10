@@ -1,0 +1,36 @@
+//! The JSON decoder for incoming RPC messages.
+
+#[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+pub use serde_json::{from_slice, from_str, value::RawValue, Deserializer, Error};
+
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+mod sonic;
+
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+pub use sonic::{from_slice, from_str, Deserializer, Error, RawValue};
+
+#[cfg(all(
+    test,
+    not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))
+))]
+pub(crate) use serde_json::to_string;
+
+#[cfg(all(test, feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+pub(crate) use sonic_rs::to_string;
+
+/// A raw JSON value decoded from the request. Escaped string values can be owned.
+#[derive(Debug)]
+pub struct RawRequestValue<'a>(pub std::borrow::Cow<'a, RawValue>);
+
+impl<'de: 'a, 'a> serde::Deserialize<'de> for RawRequestValue<'a> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        return sonic::deserialize_raw(deserializer).map(Self);
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        <&RawValue>::deserialize(deserializer).map(|raw| Self(std::borrow::Cow::Borrowed(raw)))
+    }
+}

@@ -32,10 +32,10 @@ use std::borrow::Cow;
 
 use crate::{
     params::{Id, TwoPointZero},
+    request_codec::{RawRequestValue, RawValue},
     Params,
 };
 use serde::{Deserialize, Deserializer, Serialize};
-use serde_json::value::RawValue;
 
 /// JSON-RPC request object as defined in the [spec](https://www.jsonrpc.org/specification#request-object).
 #[derive(Serialize, Deserialize, Debug, Clone)]
@@ -50,8 +50,7 @@ pub struct Request<'a> {
     pub method: Cow<'a, str>,
     /// Parameter values of the request.
     ///
-    /// Decoding borrows them from the input, so a request with params only decodes from borrowed
-    /// input such as [`serde_json::from_str`] or [`serde_json::from_slice`].
+    /// The selected JSON decoder borrows them from the input when possible.
     #[serde(borrow, default, deserialize_with = "deserialize_borrowed_params")]
     #[serde(skip_serializing_if = "Option::is_none")]
     pub params: Option<Cow<'a, RawValue>>,
@@ -137,13 +136,13 @@ impl<'a, T> Notification<'a, T> {
 fn deserialize_borrowed_params<'de, D: Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Option<Cow<'de, RawValue>>, D::Error> {
-    Option::<&'de RawValue>::deserialize(deserializer).map(|params| params.map(Cow::Borrowed))
+    Option::<RawRequestValue<'de>>::deserialize(deserializer).map(|params| params.map(|raw| raw.0))
 }
 
 #[cfg(test)]
 mod test {
-    use super::{Cow, Id, InvalidRequest, Notification, Request, TwoPointZero};
-    use serde_json::value::RawValue;
+    use super::*;
+    use crate::request_codec;
 
     fn assert_request<'a>(request: Request<'a>, id: Id<'a>, method: &str, params: Option<&str>) {
         assert_eq!(request.jsonrpc, TwoPointZero);
@@ -174,22 +173,29 @@ mod test {
         ];
 
         for (ser, id, params, method) in test_vector.into_iter() {
-            let request = serde_json::from_str(ser).unwrap();
+            let request = request_codec::from_str(ser).unwrap();
             assert_request(request, id, method, params);
         }
     }
 
     #[test]
+    fn deserialize_call_preserves_escaped_scalar_params() {
+        let json = r#"{"jsonrpc":"2.0","id":1,"method":"m","params":"a\nb"}"#;
+        let request: Request<'_> = request_codec::from_str(json).unwrap();
+        assert_eq!(request.params().as_str(), Some(r#""a\nb""#));
+    }
+
+    #[test]
     fn deserialize_call_escaped_method_name() {
         let ser = r#"{"jsonrpc":"2.0","id":1,"method":"\"m\""}"#;
-        let req: Request = serde_json::from_str(ser).unwrap();
+        let req: Request = request_codec::from_str(ser).unwrap();
         assert_request(req, Id::Number(1), "\"m\"", None);
     }
 
     #[test]
     fn deserialize_valid_notif_works() {
         let ser = r#"{"jsonrpc":"2.0","method":"say_hello","params":[]}"#;
-        let dsr: Notification<&RawValue> = serde_json::from_str(ser).unwrap();
+        let dsr: Notification<RawRequestValue<'_>> = request_codec::from_str(ser).unwrap();
         assert_eq!(dsr.method, "say_hello");
         assert_eq!(dsr.jsonrpc, TwoPointZero);
     }
@@ -197,7 +203,7 @@ mod test {
     #[test]
     fn deserialize_valid_notif_escaped_method() {
         let ser = r#"{"jsonrpc":"2.0","method":"\"m\"","params":[]}"#;
-        let dsr: Notification<&RawValue> = serde_json::from_str(ser).unwrap();
+        let dsr: Notification<RawRequestValue<'_>> = request_codec::from_str(ser).unwrap();
         assert_eq!(dsr.method, "\"m\"");
         assert_eq!(dsr.jsonrpc, TwoPointZero);
     }
@@ -205,7 +211,7 @@ mod test {
     #[test]
     fn deserialize_call_bad_id_should_fail() {
         let ser = r#"{"jsonrpc":"2.0","method":"say_hello","params":[],"id":{}}"#;
-        assert!(serde_json::from_str::<Request>(ser).is_err());
+        assert!(request_codec::from_str::<Request>(ser).is_err());
     }
 
     #[test]
@@ -231,7 +237,7 @@ mod test {
         let method = "subtract";
         // It's enough to check one variant, since the type itself also has tests.
         let id = Id::Number(1);
-        let params = Some(serde_json::value::to_raw_value(&[42, 23]).unwrap());
+        let params = Some(RawValue::from_string("[42,23]".into()).unwrap());
 
         let test_vector: &[(&'static str, Option<_>, Option<_>, &'static str)] = &[
             // With all fields set.
@@ -257,7 +263,7 @@ mod test {
         ];
 
         for (ser, id, params, method) in test_vector.iter().cloned() {
-            let request = serde_json::to_string(&Request::borrowed(
+            let request = request_codec::to_string(&Request::borrowed(
                 method,
                 params.as_deref(),
                 id.unwrap_or(Id::Null),
