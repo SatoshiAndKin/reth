@@ -31,7 +31,6 @@ jsonrpsee-types = { workspace = true }
 parking_lot = { workspace = true }
 pin-project = { workspace = true }
 serde = { workspace = true, features = ["std"] }
-serde_json = { workspace = true, features = ["std", "raw_value"] }
 thiserror = { workspace = true, features = ["std"] }
 tokio = { workspace = true, features = ["io-util", "net", "rt-multi-thread", "macros", "time"] }
 tokio-stream = { workspace = true, features = ["sync"] }
@@ -44,6 +43,7 @@ sonic-rs = ["jsonrpsee-core/sonic-rs", "jsonrpsee-types/sonic-rs"]
 
 [dev-dependencies]
 jsonrpsee-test-utils = { path = "../test-utils" }
+serde_json = { workspace = true, features = ["std", "raw_value"] }
 test-case.workspace = true
 tokio = { workspace = true, features = ["test-util", "io-util"] }
 tower = { workspace = true, features = ["limit", "timeout"] }

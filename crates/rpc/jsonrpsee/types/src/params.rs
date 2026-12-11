@@ -37,7 +37,10 @@ use serde::{
 };
 use serde_json::Value as JsonValue;
 
-use crate::{error::ErrorCode, ErrorObject, ErrorObjectOwned};
+use crate::{error::ErrorCode, request_codec, ErrorObject, ErrorObjectOwned};
+
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+use {serde::de::SeqAccess, sonic_rs::Read};
 
 /// JSON-RPC v2 marker type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -110,6 +113,35 @@ impl<'a> Params<'a> {
         ParamsSequence(json)
     }
 
+    /// Decode the positional parameters in a single pass.
+    ///
+    /// The callback reads only the arguments it needs. Extra arguments are left unread.
+    #[doc(hidden)]
+    pub fn parse_positional<T>(
+        &'a self,
+        decode: impl FnOnce(&mut PositionalParams<'_, 'a>) -> Result<T, ErrorObjectOwned>,
+    ) -> Result<T, ErrorObjectOwned> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        {
+            let input = self.as_str().filter(|input| !input.is_empty()).unwrap_or("[]");
+            let Some(rest) = input.strip_prefix('[') else {
+                return Err(match input.chars().next() {
+                    Some(found) => unexpected_param_delimiter(found),
+                    None => invalid_params("No more params"),
+                })
+            };
+            // SeqAccess expects the opening bracket to have been consumed.
+            let mut deserializer = request_codec::Deserializer::from_str(rest);
+            decode(&mut PositionalParams(sonic_rs::SeqAccess::new(&mut deserializer)))
+        }
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        decode(&mut PositionalParams(&mut self.sequence()))
+    }
+
     /// Attempt to parse all parameters as an array or map into type `T`.
     pub fn parse<T>(&'a self) -> Result<T, ErrorObjectOwned>
     where
@@ -117,7 +149,8 @@ impl<'a> Params<'a> {
     {
         // NOTE(niklasad1): Option::None is serialized as `null` so we provide that here.
         let params = self.0.as_ref().map(AsRef::as_ref).unwrap_or("null");
-        serde_json::from_str(params).map_err(invalid_params)
+        request_codec::from_str(params)
+            .map_err(|error| invalid_params(request_codec::decode_error_message(error)))
     }
 
     /// Attempt to parse parameters as an array of a single value of type `T`, and returns that
@@ -176,11 +209,7 @@ impl<'a> ParamsSequence<'a> {
                 return None;
             }
             '[' | ',' => json = &json[1..],
-            found => {
-                let errmsg =
-                    format!("Invalid params. Expected one of '[', ']' or ',' but found {found:?}");
-                return Some(Err(invalid_params(errmsg)));
-            }
+            found => return Some(Err(unexpected_param_delimiter(found))),
         }
 
         let mut iter = serde_json::Deserializer::from_str(json).into_iter::<T>();
@@ -251,6 +280,52 @@ impl<'a> ParamsSequence<'a> {
             None => Ok(None),
         }
     }
+}
+
+/// The positional argument reader used by generated RPC handlers.
+#[doc(hidden)]
+pub struct PositionalParams<'a, 'de>(
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    sonic_rs::SeqAccess<'a, Read<'de>>,
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    &'a mut ParamsSequence<'de>,
+);
+
+impl fmt::Debug for PositionalParams<'_, '_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PositionalParams").finish_non_exhaustive()
+    }
+}
+
+impl<'de> PositionalParams<'_, 'de> {
+    /// Decode the next required argument.
+    #[allow(clippy::should_implement_trait)]
+    pub fn next<T: Deserialize<'de>>(&mut self) -> Result<T, ErrorObjectOwned> {
+        self.next_inner()?.ok_or_else(|| invalid_params("No more params"))
+    }
+
+    /// Decode the next optional argument. Both missing values and null become `None`.
+    pub fn optional_next<T: Deserialize<'de>>(&mut self) -> Result<Option<T>, ErrorObjectOwned> {
+        self.next_inner::<Option<T>>().map(Option::flatten)
+    }
+
+    fn next_inner<T: Deserialize<'de>>(&mut self) -> Result<Option<T>, ErrorObjectOwned> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        return self
+            .0
+            .next_element()
+            .map_err(|error| invalid_params(request_codec::decode_error_message(error)));
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        self.0.next_inner().transpose()
+    }
+}
+
+fn unexpected_param_delimiter(found: char) -> ErrorObjectOwned {
+    invalid_params(format!("Invalid params. Expected one of '[', ']' or ',' but found {found:?}"))
 }
 
 /// Id of a subscription, communicated by the server.

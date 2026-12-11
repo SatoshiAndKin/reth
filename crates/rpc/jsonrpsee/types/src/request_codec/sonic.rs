@@ -14,6 +14,15 @@ pub fn from_slice<'a, T: Deserialize<'a>>(data: &'a [u8]) -> Result<T, Error> {
     from_str(std::str::from_utf8(data).map_err(serde::de::Error::custom)?)
 }
 
+pub(crate) fn decode_error_message(error: Error) -> String {
+    let mut message = error.to_string();
+    // Keep the diagnostic on one line. Sonic appends the input excerpt after the location.
+    if let Some(excerpt) = message.find("\n\n\t") {
+        message.truncate(excerpt);
+    }
+    message
+}
+
 /// JSON text for a single value.
 ///
 /// Sonic's borrowed lazy value captures the exact input text. The transparent view supports both

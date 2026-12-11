@@ -26,12 +26,10 @@
 
 use std::time::Duration;
 
-use jsonrpsee_types::{
-    request_codec, ErrorCode, ErrorObject, Id, InvalidRequest, Response, ResponsePayload,
-};
+use jsonrpsee_types::{request_codec, ErrorCode, ErrorObject, Id, InvalidRequest};
 use tokio::sync::mpsc;
 
-use super::{DisconnectError, SendTimeoutError, TrySendError};
+use super::{DisconnectError, MethodResponse, SendTimeoutError, TrySendError};
 
 /// Sink that is used to send back the result to the server for a specific method.
 #[derive(Clone, Debug)]
@@ -92,10 +90,7 @@ impl MethodSink {
         id: Id<'a>,
         err: ErrorObject<'a>,
     ) -> Result<(), DisconnectError> {
-        let payload = ResponsePayload::<()>::error_borrowed(err);
-        let json = serde_json::to_string(&Response::new(payload, id)).expect("valid JSON; qed");
-
-        self.send(json).await
+        self.send(MethodResponse::error(id, err).into_json()).await
     }
 
     /// Similar to `MethodSink::send` but only waits for a limited time.

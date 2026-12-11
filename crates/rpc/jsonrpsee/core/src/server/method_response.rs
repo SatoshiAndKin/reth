@@ -44,7 +44,7 @@ use bytes::Bytes;
 use futures_util::{future::BoxFuture, FutureExt, Stream, StreamExt};
 use jsonrpsee_types::{
     error::{reject_too_big_batch_response, reject_too_big_response, ErrorCode, ErrorObject},
-    ErrorObjectOwned, Id, Response,
+    request_codec, ErrorObjectOwned, Id, Response,
 };
 use serde::Serialize;
 use tokio::sync::mpsc;
@@ -256,7 +256,7 @@ impl MethodResponse {
                 } else {
                     let err = ErrorCode::InternalError;
                     let payload = ResponsePayload::<()>::error(err);
-                    let json = serde_json::to_string(&Response::new(payload, id))
+                    let json = request_codec::to_string(&Response::new(payload, id))
                         .expect("JSON serialization infallible; qed");
                     Self { json, success_or_error: MethodResponseResult::Failed(err.code()), kind }
                 }
@@ -276,9 +276,14 @@ impl MethodResponse {
     pub fn error<'a>(id: Id, err: impl Into<ErrorObject<'a>>) -> Self {
         let err: ErrorObject = err.into();
         let err_code = err.code();
-        let err = ResponsePayload::<()>::error_borrowed(err);
-        let json = serde_json::to_string(&Response::new(err, id))
-            .expect("JSON serialization infallible; qed");
+        let has_raw_data = err.data().is_some();
+        let response = Response::new(ResponsePayload::<()>::error_borrowed(err), id);
+        // Error data can contain a serde_json RawValue, which must stay verbatim on the wire.
+        let json = if has_raw_data {
+            serde_json::to_string(&response).expect("JSON serialization infallible; qed")
+        } else {
+            request_codec::to_string(&response).expect("JSON serialization infallible; qed")
+        };
         Self {
             json,
             success_or_error: MethodResponseResult::Failed(err_code),
@@ -312,8 +317,8 @@ impl MethodResponse {
         max_response_size: usize,
     ) -> Self {
         let mut json = String::from(r#"{"jsonrpc":"2.0","id":"#);
-        // SAFETY: serde_json does not emit invalid UTF-8.
-        serde_json::to_writer(unsafe { json.as_mut_vec() }, &id)
+        // SAFETY: both RPC codecs emit valid UTF-8.
+        request_codec::to_writer(unsafe { json.as_mut_vec() }, &id)
             .expect("JSON serialization infallible; qed");
         json.push_str(r#","result":"#);
 

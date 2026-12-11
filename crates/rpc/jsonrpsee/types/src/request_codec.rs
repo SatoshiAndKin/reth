@@ -1,4 +1,4 @@
-//! The JSON decoder for incoming RPC messages.
+//! The JSON codec for RPC messages.
 
 #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
 pub use serde_json::{from_slice, from_str, value::RawValue, Deserializer, Error};
@@ -9,14 +9,19 @@ mod sonic;
 #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
 pub use sonic::{from_slice, from_str, Deserializer, Error, RawValue};
 
-#[cfg(all(
-    test,
-    not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))
-))]
-pub(crate) use serde_json::to_string;
+#[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+pub use serde_json::{to_string, to_writer};
 
-#[cfg(all(test, feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-pub(crate) use sonic_rs::to_string;
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+pub use sonic_rs::{to_string, to_writer};
+
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+pub(crate) use sonic::decode_error_message;
+
+#[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+pub(crate) fn decode_error_message(error: Error) -> String {
+    error.to_string()
+}
 
 /// A raw JSON value decoded from the request. Escaped string values can be owned.
 #[derive(Debug)]

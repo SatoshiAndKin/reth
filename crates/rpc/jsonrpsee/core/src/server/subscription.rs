@@ -36,8 +36,8 @@ use crate::{
     traits::IdProvider,
 };
 use jsonrpsee_types::{
-    response::SubscriptionPayloadError, ErrorCode, ErrorObjectOwned, Id, SubscriptionId,
-    SubscriptionPayload, SubscriptionResponse,
+    request_codec, response::SubscriptionPayloadError, ErrorCode, ErrorObjectOwned, Id,
+    SubscriptionId, SubscriptionPayload, SubscriptionResponse,
 };
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
@@ -156,6 +156,21 @@ impl SubscriptionMessage {
         Ok(Self::from_complete_message(json))
     }
 
+    /// Serializes a typed RPC result using the active RPC codec.
+    ///
+    /// Results containing a `serde_json::value::RawValue` must use [`Self::new`] instead.
+    pub fn from_rpc_result(
+        method: &str,
+        subscription: SubscriptionId,
+        result: &impl Serialize,
+    ) -> Result<Self, request_codec::Error> {
+        let json = request_codec::to_string(&SubscriptionResponse::new(
+            method.into(),
+            SubscriptionPayload { subscription, result },
+        ))?;
+        Ok(Self::from_complete_message(json))
+    }
+
     /// Create a subscription message from a result that was serialized once for many
     /// subscriptions. Sending it only copies the result into the notification.
     pub fn from_shared(result: SharedResult) -> Self {
@@ -180,6 +195,13 @@ impl SharedResult {
     /// Fails if `result` couldn't be serialized.
     pub fn new(result: &impl Serialize) -> Result<Self, serde_json::Error> {
         Ok(Self(serde_json::to_string(result)?.into()))
+    }
+
+    /// Serializes a typed RPC result once using the active RPC codec.
+    ///
+    /// Results containing a `serde_json::value::RawValue` must use [`Self::new`] instead.
+    pub fn from_rpc_result(result: &impl Serialize) -> Result<Self, request_codec::Error> {
+        Ok(Self(request_codec::to_string(result)?.into()))
     }
 }
 
@@ -527,8 +549,8 @@ pub struct SubscriptionState<'a> {
 /// Followed by a result and [`NOTIFICATION_SUFFIX`], it matches what serializing a
 /// [`SubscriptionResponse`] produces byte for byte.
 pub(crate) fn notification_prefix(method: &str, sub_id: &SubscriptionId) -> Arc<str> {
-    let method = serde_json::to_string(method).expect("Serialize infallible; qed");
-    let sub_id = serde_json::to_string(sub_id).expect("Serialize infallible; qed");
+    let method = request_codec::to_string(method).expect("Serialize infallible; qed");
+    let sub_id = request_codec::to_string(sub_id).expect("Serialize infallible; qed");
     format!(r#"{{"jsonrpc":"2.0","method":{method},"params":{{"subscription":{sub_id},"result":"#)
         .into()
 }
@@ -717,13 +739,17 @@ mod tests {
                 let prefix = notification_prefix(method, id);
                 for result in &results {
                     let serialized = SubscriptionMessage::new(method, id.clone(), result).unwrap();
+                    let typed =
+                        SubscriptionMessage::from_rpc_result(method, id.clone(), result).unwrap();
                     let expected = sub_message_to_json(serialized, &prefix);
 
-                    let shared =
-                        SubscriptionMessage::from_shared(SharedResult::new(result).unwrap());
+                    let shared = SubscriptionMessage::from_shared(
+                        SharedResult::from_rpc_result(result).unwrap(),
+                    );
                     assert_eq!(sub_message_to_json(shared, &prefix), expected);
                     let raw = SubscriptionMessage::from(to_raw_value(result).unwrap());
                     assert_eq!(sub_message_to_json(raw, &prefix), expected);
+                    assert_eq!(sub_message_to_json(typed, &prefix), expected);
                 }
             }
         }

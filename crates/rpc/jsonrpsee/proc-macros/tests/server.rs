@@ -95,6 +95,7 @@ async fn decodes_positional_params() {
     // Trailing optional parameters can be left out or null.
     assert_eq!(call(&module, "test_add", Some("[1]")).await, result("1"));
     assert_eq!(call(&module, "test_add", Some("[1,null]")).await, result("1"));
+    assert_eq!(call(&module, "test_add", Some("[1, 2, 99]")).await, result("3"));
 
     assert_eq!(call(&module, "test_optional", Some("[5]")).await, result("5"));
     assert_eq!(call(&module, "test_optional", Some("[]")).await, result("null"));
