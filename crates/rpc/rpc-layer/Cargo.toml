@@ -17,7 +17,7 @@ alloy-rpc-types-engine = { workspace = true, features = ["jwt-aws-lc-rs", "serde
 http.workspace = true
 http-body-util.workspace = true
 jsonrpsee-server.workspace = true
-jsonwebtoken = { version = "10.4.0", default-features = false, optional = true }
+jsonwebtoken = { git = "https://github.com/SatoshiAndKin/jsonwebtoken.git", rev = "eb4cdb37d3e4dbed6a3df6f129775c1e4ab7cd89", default-features = false, features = ["aws_lc_rs", "sonic-rs"], optional = true }
 pin-project.workspace = true
 tokio = { workspace = true, features = ["sync", "time"] }
 tower.workspace = true
@@ -25,7 +25,7 @@ tower-http = { workspace = true, features = ["compression-br", "compression-defl
 tracing.workspace = true
 
 [features]
-sonic-rs = ["dep:jsonwebtoken", "jsonwebtoken/sonic-rs"]
+sonic-rs = ["dep:jsonwebtoken"]
 
 [dev-dependencies]
 bytes.workspace = true

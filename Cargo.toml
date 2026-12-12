@@ -450,7 +450,7 @@ reth-zstd-compressors = { version = "0.9.0", default-features = false }
 
 # evm2
 evm2 = { version = "1.0.0", default-features = false }
-evm2-inspectors = { version = "1.0.0", default-features = false }
+evm2-inspectors = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "4a2ed757eebc52c1b87f4041ddfcf114e952beb0", default-features = false }
 evm2-jit = { version = "1.0.0", default-features = false }
 
 # eth
@@ -696,19 +696,3 @@ walkdir = "2.3.3"
 
 # networking
 ipnet = "2.11"
-
-[patch.crates-io]
-# Keep engine, JIT and inspector types on the same 1.0.0 source revision.
-evm2 = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-inspectors = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-backend = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-build = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-builtins = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-codegen = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-context = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-llvm = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-jit-runtime = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-evm2-macros = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "ac02d402c813c9c348705e3cf52dcfd41e813869" }
-# Keep Alloy JWT validation on the existing 10.4.0 release with a selectable JSON codec.
-jsonwebtoken = { git = "https://github.com/SatoshiAndKin/jsonwebtoken.git", rev = "eb4cdb37d3e4dbed6a3df6f129775c1e4ab7cd89" }

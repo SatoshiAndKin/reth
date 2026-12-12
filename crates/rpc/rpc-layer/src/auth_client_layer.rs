@@ -72,17 +72,14 @@ where
 /// <https://github.com/ethereum/execution-apis/blob/main/src/engine/authentication.md#jwt-claims>.
 /// The token is valid for 60 seconds.
 pub fn secret_to_bearer_header(secret: &JwtSecret) -> HeaderValue {
-    format!(
-        "Bearer {}",
-        secret
-            .encode(&Claims {
-                iat: (SystemTime::now().duration_since(UNIX_EPOCH).unwrap() +
-                    Duration::from_secs(60))
-                .as_secs(),
-                exp: None,
-            })
-            .unwrap()
-    )
-    .try_into()
-    .unwrap()
+    let claims = Claims {
+        iat: (SystemTime::now().duration_since(UNIX_EPOCH).unwrap() + Duration::from_secs(60))
+            .as_secs(),
+        exp: None,
+    };
+    #[cfg(feature = "sonic-rs")]
+    let token = crate::sonic_jwt::encode(secret, &claims);
+    #[cfg(not(feature = "sonic-rs"))]
+    let token = secret.encode(&claims);
+    format!("Bearer {}", token.unwrap()).try_into().unwrap()
 }
