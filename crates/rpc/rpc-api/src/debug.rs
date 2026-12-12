@@ -9,7 +9,11 @@ use alloy_rpc_types_trace::{
     geth::{GethDebugTracingCallOptions, GethDebugTracingOptions},
 };
 use evm2_inspectors::tracing::DebugTrace;
-use jsonrpsee::{core::RpcResult, proc_macros::rpc, ResponseStream};
+use jsonrpsee::{
+    core::{JsonValue, RpcResult},
+    proc_macros::rpc,
+    ResponseStream,
+};
 use reth_rpc_eth_api::BoundedCallMany;
 use reth_trie_common::{updates::TrieUpdates, ExecutionWitnessMode, HashedPostState};
 
@@ -44,7 +48,7 @@ pub trait DebugApi<TxReq: RpcObject> {
 
     /// Returns an array of recent bad blocks that the client has seen on the network.
     #[method(name = "getBadBlocks")]
-    async fn bad_blocks(&self) -> RpcResult<Vec<serde_json::Value>>;
+    async fn bad_blocks(&self) -> RpcResult<Vec<JsonValue>>;
 
     /// Clears all transactions from the transaction pool.
     #[method(name = "clearTxpool")]

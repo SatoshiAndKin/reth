@@ -89,12 +89,11 @@ The Minimum Supported Rust Version (MSRV) of this project is 1.100.
 See the docs for detailed instructions on how to [build from source](https://reth.rs/installation/source/).
 
 Build with `cargo build --locked --release -p reth --features sonic-rs` to
-use Sonic-rs for JSON-RPC request envelopes and generated method arguments over
-HTTP, WebSocket, and IPC on x86-64 and AArch64. Sonic also handles the manual
-argument cursor, bounded RPC replies, streamed response parts, subscriptions,
-and errors. Existing `serde_json::RawValue` fields are emitted as raw JSON.
-Compatibility types and other dependencies can still use `serde_json`.
-Default builds use `serde_json` for RPC.
+use Sonic-rs for the JSON-RPC codec and its Rust API types on x86-64 and
+AArch64. This covers HTTP, WebSocket, and IPC, including argument decoding,
+bounded and streamed replies, subscriptions, and error data. The codec can
+forward raw JSON from dependencies that use `serde_json`. Default builds use
+`serde_json` for RPC.
 
 To fully test Reth, you will need to have [Geth installed](https://geth.ethereum.org/docs/getting-started/installing-geth), but it is possible to run a subset of tests without Geth.
 

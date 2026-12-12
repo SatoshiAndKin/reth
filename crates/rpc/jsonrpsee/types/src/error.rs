@@ -27,11 +27,13 @@
 use std::{convert::Infallible, fmt};
 
 use serde::{de::Deserializer, ser::Serializer, Deserialize, Serialize};
-use serde_json::value::RawValue;
 use std::borrow::{Borrow, Cow as StdCow};
 use thiserror::Error;
 
-use crate::{request_codec, Id, Response, ResponsePayload};
+use crate::{
+    request_codec::{self, RawValue},
+    Id, Response, ResponsePayload,
+};
 
 /// Owned variant of [`ErrorObject`].
 pub type ErrorObjectOwned = ErrorObject<'static>;
@@ -332,6 +334,7 @@ pub fn reject_too_big_response(limit: usize) -> ErrorObjectOwned {
 #[cfg(test)]
 mod tests {
     use super::{ErrorCode, ErrorObject, RawValue};
+    use crate::request_codec::{from_str, to_json_raw_value, to_string};
 
     #[test]
     fn error_response_keeps_raw_data_verbatim() {
@@ -347,16 +350,16 @@ mod tests {
     fn deserialize_works() {
         let ser = r#"{"code":-32700,"message":"Parse error"}"#;
         let exp: ErrorObject = ErrorCode::ParseError.into();
-        let err: ErrorObject = serde_json::from_str(ser).unwrap();
+        let err: ErrorObject = from_str(ser).unwrap();
         assert_eq!(exp, err);
     }
 
     #[test]
     fn deserialize_with_optional_data() {
         let ser = r#"{"code":-32700,"message":"Parse error", "data":"vegan"}"#;
-        let data = serde_json::value::to_raw_value(&"vegan").unwrap();
+        let data = to_json_raw_value(&"vegan").unwrap();
         let exp = ErrorObject::owned(ErrorCode::ParseError.code(), "Parse error", Some(data));
-        let err: ErrorObject = serde_json::from_str(ser).unwrap();
+        let err: ErrorObject = from_str(ser).unwrap();
         assert_eq!(exp, err);
     }
 
@@ -367,9 +370,9 @@ mod tests {
                 "message": "desc: \"Could not decode `ChargeAssetTxPayment::asset_id`\" } })",
                 "data": "\\\"validate_transaction\\\""
         }"#;
-        let err: ErrorObject = serde_json::from_str(raw).unwrap();
+        let err: ErrorObject = from_str(raw).unwrap();
 
-        let data = serde_json::value::to_raw_value(&"\\\"validate_transaction\\\"").unwrap();
+        let data = to_json_raw_value(&"\\\"validate_transaction\\\"").unwrap();
         let exp = ErrorObject::borrowed(
             1002,
             "desc: \"Could not decode `ChargeAssetTxPayment::asset_id`\" } })",
@@ -383,15 +386,15 @@ mod tests {
     fn serialize_works() {
         let exp = r#"{"code":-32603,"message":"Internal error"}"#;
         let err: ErrorObject = ErrorCode::InternalError.into();
-        let ser = serde_json::to_string(&err).unwrap();
+        let ser = to_string(&err).unwrap();
         assert_eq!(exp, ser);
     }
 
     #[test]
     fn serialize_optional_data_works() {
         let exp = r#"{"code":-32699,"message":"food","data":"not vegan"}"#;
-        let data = serde_json::value::to_raw_value(&"not vegan").unwrap();
-        let ser = serde_json::to_string(&ErrorObject::owned(-32699, "food", Some(data))).unwrap();
+        let data = to_json_raw_value(&"not vegan").unwrap();
+        let ser = to_string(&ErrorObject::owned(-32699, "food", Some(data))).unwrap();
         assert_eq!(exp, ser);
     }
 }

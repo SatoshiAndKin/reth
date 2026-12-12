@@ -229,6 +229,21 @@ impl Serialize for RawValue {
     }
 }
 
+impl<'de> Deserialize<'de> for Box<RawValue> {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        deserialize_raw(deserializer).map(Cow::into_owned)
+    }
+}
+
+impl<'de: 'a, 'a> Deserialize<'de> for &'a RawValue {
+    fn deserialize<D: serde::Deserializer<'de>>(deserializer: D) -> Result<Self, D::Error> {
+        match deserialize_raw(deserializer)? {
+            Cow::Borrowed(raw) => Ok(raw),
+            Cow::Owned(_) => Err(serde::de::Error::custom("expected borrowed JSON text")),
+        }
+    }
+}
+
 pub(super) fn deserialize_raw<'de, D: serde::Deserializer<'de>>(
     deserializer: D,
 ) -> Result<Cow<'de, RawValue>, D::Error> {

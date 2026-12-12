@@ -4,7 +4,10 @@ use alloy_consensus::BlockHeader;
 use alloy_eips::BlockId;
 use alloy_primitives::{map::AddressMap, U256, U64};
 use futures::{Stream, StreamExt};
-use jsonrpsee::{core::RpcResult, PendingSubscriptionSink, SubscriptionMessage, SubscriptionSink};
+use jsonrpsee::{
+    core::{JsonRawValue, RpcResult},
+    PendingSubscriptionSink, SubscriptionMessage, SubscriptionSink,
+};
 use reth_chain_state::{
     CanonStateNotification, CanonStateSubscriptions, ForkChoiceSubscriptions,
     PersistedBlockSubscriptions,
@@ -21,7 +24,6 @@ use reth_storage_api::{
 };
 use reth_tasks::{pool::BlockingTaskGuard, CancelOnDrop, Runtime};
 use serde::Serialize;
-use serde_json::value::RawValue;
 use tokio::sync::oneshot;
 
 /// `reth` API implementation.
@@ -229,7 +231,7 @@ where
         &self,
         block_id: BlockId,
         count: Option<U64>,
-    ) -> RpcResult<Option<Box<RawValue>>> {
+    ) -> RpcResult<Option<Box<JsonRawValue>>> {
         let outcome = Self::block_execution_outcome(self, block_id, count).await?;
         match outcome {
             Some(outcome) => {

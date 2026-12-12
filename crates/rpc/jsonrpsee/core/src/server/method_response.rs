@@ -44,13 +44,13 @@ use bytes::Bytes;
 use futures_util::{future::BoxFuture, FutureExt, Stream, StreamExt};
 use jsonrpsee_types::{
     error::{reject_too_big_batch_response, reject_too_big_response, ErrorCode, ErrorObject},
-    request_codec::{self, BoundedWriter},
+    request_codec::{self, response_io_error, BoundedWriter},
     ErrorObjectOwned, Id, Response,
 };
 use serde::Serialize;
 use tokio::sync::mpsc;
 
-pub use jsonrpsee_types::ResponsePayload;
+pub use jsonrpsee_types::{request_codec::ResponseWriteError, ResponsePayload};
 
 #[derive(Debug)]
 enum ResponseKind {
@@ -526,22 +526,23 @@ impl ResponseSink {
         &self,
         prefix: &[u8],
         value: &T,
-    ) -> Result<(), serde_json::Error> {
+    ) -> Result<(), ResponseWriteError> {
         // `send` keeps one byte for the closing brace.
         let max_len = self.remaining.load(Ordering::Relaxed).saturating_sub(1);
         let mut writer = BoundedWriter::new(max_len, 128);
-        let written = (&mut writer)
-            .write_all(prefix)
-            .map_err(serde_json::Error::io)
-            .and_then(|()| writer.write_json(value));
+        let written = (|| -> Result<(), ResponseWriteError> {
+            (&mut writer).write_all(prefix).map_err(response_io_error)?;
+            writer.write_json(value)?;
+            Ok(())
+        })();
         if let Err(err) = written {
-            if err.is_io() {
+            if err.io_error_kind().is_some() {
                 self.remaining.store(0, Ordering::Relaxed);
             }
             return Err(err)
         }
         self.send(writer.into_bytes().into())
-            .map_err(|_| serde_json::Error::io(io::ErrorKind::BrokenPipe.into()))
+            .map_err(|_| response_io_error(io::ErrorKind::BrokenPipe.into()))
     }
 }
 

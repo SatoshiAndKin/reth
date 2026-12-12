@@ -21,8 +21,9 @@ use evm2_inspectors::tracing::{
 };
 use futures::Stream;
 use jsonrpsee::{
-    core::RpcResult, types::request_codec::BoundedWriter, PendingSubscriptionSink, ResponseSink,
-    ResponseStream, SubscriptionMessage,
+    core::{BoxError, JsonValue, RpcResult},
+    types::request_codec::{self, BoundedWriter},
+    PendingSubscriptionSink, ResponseSink, ResponseStream, SubscriptionMessage,
 };
 use parking_lot::RwLock;
 use reth_chainspec::{chain_config, ChainSpecProvider, EthereumHardforks};
@@ -61,7 +62,6 @@ use reth_trie_common::{
     HashedStorage,
 };
 use serde::{Deserialize, Serialize};
-use serde_json::value::RawValue;
 use std::{
     collections::VecDeque,
     io::{self, Write},
@@ -478,7 +478,7 @@ where
                     // If the response was dropped or exceeds the size limit, the client gets
                     // that instead of this error.
                     send_trace(&parts, prefix, result).map_err(|err| {
-                        Eth::Error::from_eth_err(EthApiError::Internal(RethError::other(err)))
+                        Eth::Error::from_eth_err(EthApiError::Internal(RethError::Other(err)))
                     })
                 })
                 .await?;
@@ -1194,24 +1194,24 @@ fn send_trace(
     sink: &ResponseSink,
     prefix: &[u8],
     result: TraceResult<DebugTrace, String>,
-) -> Result<(), serde_json::Error> {
+) -> Result<(), BoxError> {
     /// The struct logs are the last field of the frame, and the hex `txHash` that may follow it
     /// can't contain this.
     const EMPTY_LOGS: &[u8] = br#""structLogs":null"#;
 
     let TraceResult::Success { result: DebugTrace::RawDefault(mut frame), tx_hash } = result else {
-        return sink.send_json(prefix, &result)
+        return sink.send_json(prefix, &result).map_err(Into::into)
     };
-    let logs = std::mem::replace(&mut frame.struct_logs, RawValue::NULL.to_owned());
+    let logs = std::mem::take(&mut frame.struct_logs);
     let mut writer = BoundedWriter::new(usize::MAX, prefix.len());
-    (&mut writer).write_all(prefix).map_err(serde_json::Error::io)?;
+    (&mut writer).write_all(prefix)?;
     writer.write_json(&TraceResult::<_, String>::Success {
         result: DebugTrace::RawDefault(frame),
         tx_hash,
     })?;
     let head = writer.into_bytes();
     let Some(at) = head.windows(EMPTY_LOGS.len()).rposition(|field| field == EMPTY_LOGS) else {
-        return Err(serde_json::Error::io(io::Error::other("struct logs not found in the trace")))
+        return Err(io::Error::other("struct logs not found in the trace").into())
     };
     // The struct logs replace the null placeholder at the end of the field.
     let end = at + EMPTY_LOGS.len();
@@ -1220,7 +1220,7 @@ fn send_trace(
     head.truncate(end - b"null".len());
     let logs = bytes::Bytes::from(Box::<str>::from(logs).into_boxed_bytes());
     [head, logs, tail].into_iter().try_for_each(|part| {
-        sink.send(part).map_err(|_| serde_json::Error::io(io::ErrorKind::BrokenPipe.into()))
+        sink.send(part).map_err(|_| io::Error::from(io::ErrorKind::BrokenPipe).into())
     })
 }
 
@@ -1302,7 +1302,7 @@ where
     }
 
     /// Handler for `debug_getBadBlocks`
-    async fn bad_blocks(&self) -> RpcResult<Vec<serde_json::Value>> {
+    async fn bad_blocks(&self) -> RpcResult<Vec<JsonValue>> {
         let entries = self.inner.bad_block_store.all();
         let mut bad_blocks = Vec::with_capacity(entries.len());
 
@@ -1330,7 +1330,7 @@ where
                 .map_err(|err| Eth::Error::from(err).into())?;
 
             let bad_block =
-                serde_json::to_value(BadBlockSerde { block, hash, rlp, reason: entry.reason })
+                request_codec::to_value(BadBlockSerde { block, hash, rlp, reason: entry.reason })
                     .map_err(|err| EthApiError::other(internal_rpc_err(err.to_string())))?;
 
             bad_blocks.push(bad_block);
@@ -2596,7 +2596,10 @@ mod tests {
                 state_gas_used: gas_used,
                 gas_refund: gas_used,
                 return_value: bytes!("c0ffee"),
-                struct_logs: RawValue::from_string(r#"[{"pc":0,"op":"STOP"}]"#.to_owned()).unwrap(),
+                struct_logs: serde_json::value::RawValue::from_string(
+                    r#"[{"pc":0,"op":"STOP"}]"#.to_owned(),
+                )
+                .unwrap(),
             })
         };
         // Struct logs with and without the EIP-8037 gas fields and a transaction hash, and a trace

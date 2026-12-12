@@ -1,3 +1,4 @@
+use super::Error;
 use serde::Serialize;
 use std::io;
 
@@ -13,6 +14,43 @@ use sonic_rs::{
 #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
 use super::sonic::compat::Compatible;
 
+/// Error while serializing or sending a streamed JSON response part.
+#[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+pub type ResponseWriteError = Error;
+
+/// Error while serializing or sending a streamed JSON response part.
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+#[derive(Debug, thiserror::Error)]
+pub enum ResponseWriteError {
+    /// The response reached its byte limit or the receiver closed.
+    #[error(transparent)]
+    Io(#[from] io::Error),
+    /// The active JSON codec failed to serialize the response.
+    #[error(transparent)]
+    Encode(#[from] Error),
+}
+
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+impl ResponseWriteError {
+    /// Returns the I/O error kind, if the response failed during a write.
+    pub fn io_error_kind(&self) -> Option<io::ErrorKind> {
+        match self {
+            Self::Io(error) => Some(error.kind()),
+            Self::Encode(error) => error.io_error_kind(),
+        }
+    }
+}
+
+/// Wraps an I/O error from writing a JSON-RPC response.
+#[doc(hidden)]
+pub fn response_io_error(error: io::Error) -> ResponseWriteError {
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    return error.into();
+
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    Error::io(error)
+}
+
 /// JSON writer that rejects writes past its output limit.
 #[derive(Debug)]
 pub struct BoundedWriter {
@@ -27,22 +65,13 @@ impl BoundedWriter {
     }
 
     /// Serializes a value using the active codec, including legacy Serde raw fragments.
-    pub fn write_json<T: Serialize + ?Sized>(
-        &mut self,
-        value: &T,
-    ) -> Result<(), serde_json::Error> {
+    pub fn write_json<T: Serialize + ?Sized>(&mut self, value: &T) -> Result<(), Error> {
         #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
         {
             let max_len = self.max_len;
             let mut serializer =
                 sonic_rs::Serializer::with_formatter(self, BoundedFormatter { max_len });
-            Compatible(value).serialize(&mut serializer).map_err(|error| {
-                if error.is_io() {
-                    serde_json::Error::io(error.into())
-                } else {
-                    serde::ser::Error::custom(error)
-                }
-            })
+            Compatible(value).serialize(&mut serializer)
         }
 
         #[cfg(not(all(
@@ -87,7 +116,7 @@ impl io::Write for &mut BoundedWriter {
 }
 
 /// Serializes a complete JSON value, including legacy Serde raw fragments.
-pub fn to_compatible_string<T: Serialize + ?Sized>(value: &T) -> Result<String, serde_json::Error> {
+pub fn to_compatible_string<T: Serialize + ?Sized>(value: &T) -> Result<String, Error> {
     let mut writer = BoundedWriter::new(usize::MAX, 128);
     writer.write_json(value)?;
     // SAFETY: the JSON codecs produce UTF-8, and raw fragments are themselves UTF-8 strings.
@@ -159,6 +188,7 @@ impl Formatter for BoundedFormatter {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::request_codec::{to_string, to_value};
     use serde_json::value::RawValue;
     use std::collections::BTreeMap;
 
@@ -197,6 +227,13 @@ mod tests {
             to_compatible_string(&(raw, number)).unwrap(),
             r#"[{"value":1e+03, "escaped":"\u0061"},184467440737095516160001]"#,
         );
+    }
+
+    #[test]
+    fn dynamic_value_embeds_raw_json_from_dependencies() {
+        let raw = RawValue::from_string(r#"{"logs":[1,"two"]}"#.into()).unwrap();
+        let value = to_value(vec![raw]).unwrap();
+        assert_eq!(to_string(&value).unwrap(), r#"[{"logs":[1,"two"]}]"#);
     }
 
     #[test]

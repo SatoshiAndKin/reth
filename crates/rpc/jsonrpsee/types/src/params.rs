@@ -30,17 +30,22 @@
 
 use std::{borrow::Cow, fmt};
 
+use crate::{
+    error::ErrorCode,
+    request_codec::{self, JsonValue},
+    ErrorObject, ErrorObjectOwned,
+};
 use serde::{
     de::{self, Deserializer, Unexpected, Visitor},
     ser::Serializer,
     Deserialize, Serialize,
 };
-use serde_json::Value as JsonValue;
-
-use crate::{error::ErrorCode, request_codec, ErrorObject, ErrorObjectOwned};
 
 #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-use {serde::de::SeqAccess, sonic_rs::Read};
+use {
+    serde::de::SeqAccess,
+    sonic_rs::{JsonValueTrait, Read},
+};
 
 /// JSON-RPC v2 marker type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -362,6 +367,12 @@ impl From<SubscriptionId<'_>> for JsonValue {
     fn from(sub_id: SubscriptionId) -> Self {
         match sub_id {
             SubscriptionId::Num(n) => n.into(),
+            #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+            SubscriptionId::Str(s) => s.as_ref().into(),
+            #[cfg(not(all(
+                feature = "sonic-rs",
+                any(target_arch = "aarch64", target_arch = "x86_64")
+            )))]
             SubscriptionId::Str(s) => s.into_owned().into(),
         }
     }
@@ -383,6 +394,19 @@ impl<'a> TryFrom<JsonValue> for SubscriptionId<'a> {
     type Error = ();
 
     fn try_from(json: JsonValue) -> Result<SubscriptionId<'a>, ()> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        {
+            if let Some(number) = json.as_u64() {
+                Ok(SubscriptionId::Num(number))
+            } else {
+                json.as_str().map(|s| SubscriptionId::Str(s.to_owned().into())).ok_or(())
+            }
+        }
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
         match json {
             JsonValue::String(s) => Ok(SubscriptionId::Str(s.into())),
             JsonValue::Number(n) => {
@@ -629,7 +653,7 @@ mod test {
         assert!(matches!(id, Id::Str(Cow::Owned(_))));
         assert_eq!(id, Id::Str("a\nc".into()));
 
-        let id = Id::deserialize(JsonValue::from("abc")).unwrap();
+        let id = Id::deserialize(serde_json::Value::from("abc")).unwrap();
         assert!(matches!(id, Id::Str(Cow::Owned(_))));
     }
 
@@ -750,11 +774,20 @@ mod test {
         assert!(matches!(id, SubscriptionId::Str(Cow::Owned(_))));
         assert_eq!(id, SubscriptionId::Str("a\nc".into()));
 
-        let id = SubscriptionId::deserialize(JsonValue::from("abc")).unwrap();
+        let id = SubscriptionId::deserialize(serde_json::Value::from("abc")).unwrap();
         assert!(matches!(id, SubscriptionId::Str(Cow::Owned(_))));
 
         let id: SubscriptionId = serde_json::from_str("18446744073709551615").unwrap();
         assert_eq!(id, SubscriptionId::Num(u64::MAX));
+    }
+
+    #[test]
+    fn subscription_id_round_trips_through_active_json_value() {
+        for id in [SubscriptionId::Num(u64::MAX), SubscriptionId::Str("a\nc".into())] {
+            assert_eq!(SubscriptionId::try_from(JsonValue::from(id.clone())), Ok(id));
+        }
+        let bad_id = crate::request_codec::from_str::<JsonValue>("1.5").unwrap();
+        assert!(SubscriptionId::try_from(bad_id).is_err());
     }
 
     #[test]
@@ -796,7 +829,7 @@ mod test {
             serde_json::from_str::<SubscriptionPayload<()>>(ser).is_err(),
             "invalid type should not be deserializable"
         );
-        let dsr: SubscriptionPayload<JsonValue> = serde_json::from_str(ser).unwrap();
+        let dsr: SubscriptionPayload<serde_json::Value> = serde_json::from_str(ser).unwrap();
         assert_eq!(dsr.subscription, SubscriptionId::Str("9".into()));
         assert_eq!(dsr.result, serde_json::json!("offside"));
     }
@@ -826,7 +859,10 @@ mod test {
         let mut sequence = params.sequence();
 
         assert_eq!(sequence.next::<&str>().unwrap(), "a,b]");
-        assert_eq!(sequence.next::<JsonValue>().unwrap(), serde_json::json!({"nested":[1,2]}));
+        assert_eq!(
+            sequence.next::<serde_json::Value>().unwrap(),
+            serde_json::json!({"nested":[1,2]})
+        );
         assert_eq!(sequence.next::<u64>().unwrap_err().code(), ErrorCode::InvalidParams.code());
         assert_eq!(sequence.optional_next::<u64>().unwrap(), None);
     }

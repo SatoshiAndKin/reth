@@ -34,6 +34,7 @@ use crate::{
         rpc_module::ConnectionId,
     },
     traits::IdProvider,
+    JsonRawValue,
 };
 use jsonrpsee_types::{
     request_codec, response::SubscriptionPayloadError, ErrorCode, ErrorObjectOwned, Id,
@@ -42,7 +43,6 @@ use jsonrpsee_types::{
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde::Serialize;
-use serde_json::value::RawValue;
 use std::{collections::hash_map::Entry, sync::Arc, time::Duration};
 use tokio::sync::{mpsc, oneshot, OwnedSemaphorePermit, Semaphore};
 
@@ -124,7 +124,7 @@ pub enum SubscriptionMessageInner {
     /// Complete JSON message.
     Complete(String),
     /// Need subscription ID and method name.
-    NeedsData(Box<RawValue>),
+    NeedsData(Box<JsonRawValue>),
     /// A result shared with other subscriptions, which needs the subscription ID and method name.
     Shared(SharedResult),
 }
@@ -133,8 +133,8 @@ pub enum SubscriptionMessageInner {
 #[derive(Debug, Clone)]
 pub struct SubscriptionMessage(pub(crate) SubscriptionMessageInner);
 
-impl From<Box<RawValue>> for SubscriptionMessage {
-    fn from(json: Box<RawValue>) -> Self {
+impl From<Box<JsonRawValue>> for SubscriptionMessage {
+    fn from(json: Box<JsonRawValue>) -> Self {
         Self(SubscriptionMessageInner::NeedsData(json))
     }
 }
@@ -148,7 +148,7 @@ impl SubscriptionMessage {
         method: &str,
         subscription: SubscriptionId,
         result: &impl Serialize,
-    ) -> Result<Self, serde_json::Error> {
+    ) -> Result<Self, request_codec::Error> {
         let json = request_codec::to_compatible_string(&SubscriptionResponse::new(
             method.into(),
             SubscriptionPayload { subscription, result },
@@ -193,7 +193,7 @@ impl SharedResult {
     /// Serializes `result` for use in [`SubscriptionMessage::from_shared`].
     ///
     /// Fails if `result` couldn't be serialized.
-    pub fn new(result: &impl Serialize) -> Result<Self, serde_json::Error> {
+    pub fn new(result: &impl Serialize) -> Result<Self, request_codec::Error> {
         Ok(Self(request_codec::to_compatible_string(result)?.into()))
     }
 
@@ -596,10 +596,12 @@ pub(crate) fn sub_err_to_json(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::server::{MethodCallback, Methods, RpcModule};
+    use crate::{
+        server::{MethodCallback, Methods, RpcModule},
+        to_json_raw_value as to_raw_value,
+    };
     use futures_util::FutureExt;
     use jsonrpsee_types::Params;
-    use serde_json::value::to_raw_value;
     use std::{
         sync::atomic::{AtomicBool, Ordering},
         time::Instant,
@@ -722,7 +724,7 @@ mod tests {
 
     #[test]
     fn subscription_error_keeps_raw_data_verbatim() {
-        let raw = RawValue::from_string(r#"{"reason":[1e+03, "broken"]}"#.to_owned()).unwrap();
+        let raw = JsonRawValue::from_string(r#"{"reason":[1e+03, "broken"]}"#.to_owned()).unwrap();
         let json = sub_err_to_json(
             SubscriptionError::from_json(raw),
             SubscriptionId::Num(7),

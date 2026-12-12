@@ -742,7 +742,7 @@ mod tests {
 
                 // received new item from the stream.
                 Either::Right((Some(Ok(item)), c)) => {
-                    let raw_value = serde_json::value::to_raw_value(&item)?;
+                    let raw_value = jsonrpsee::core::to_json_raw_value(&item)?;
                     let notif = SubscriptionMessage::from(raw_value);
 
                     // NOTE: this will block until there a spot in the queue
@@ -1028,7 +1028,7 @@ mod tests {
                 "unsubscribe_flood",
                 |_, pending, sent| async move {
                     let sink = pending.accept().await?;
-                    let msg = serde_json::value::to_raw_value(&"x".repeat(1024)).unwrap();
+                    let msg = jsonrpsee::core::to_json_raw_value(&"x".repeat(1024)).unwrap();
                     while sink.send(msg.clone()).await.is_ok() {
                         sent.fetch_add(1, Ordering::Relaxed);
                     }
