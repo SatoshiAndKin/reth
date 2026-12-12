@@ -32,7 +32,7 @@ use crate::{
     error::ErrorCode,
     params::{Id, SubscriptionId, TwoPointZero},
     request::Notification,
-    ErrorObject, ErrorObjectOwned,
+    request_codec, ErrorObject, ErrorObjectOwned,
 };
 use serde::{ser::SerializeStruct, Deserialize, Deserializer, Serialize, Serializer};
 
@@ -67,7 +67,7 @@ where
     T: Serialize + Clone,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&serde_json::to_string(&self).expect("valid JSON; qed"))
+        f.write_str(&request_codec::to_compatible_string(&self).expect("valid JSON; qed"))
     }
 }
 
@@ -76,7 +76,7 @@ where
     T: Serialize + Clone,
 {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.write_str(&serde_json::to_string(&self).expect("valid JSON; qed"))
+        f.write_str(&request_codec::to_compatible_string(&self).expect("valid JSON; qed"))
     }
 }
 

@@ -44,12 +44,13 @@ use bytes::Bytes;
 use futures_util::{future::BoxFuture, FutureExt, Stream, StreamExt};
 use jsonrpsee_types::{
     error::{reject_too_big_batch_response, reject_too_big_response, ErrorCode, ErrorObject},
+    request_codec::{self, response_io_error, BoundedWriter},
     ErrorObjectOwned, Id, Response,
 };
 use serde::Serialize;
 use tokio::sync::mpsc;
 
-pub use jsonrpsee_types::ResponsePayload;
+pub use jsonrpsee_types::{request_codec::ResponseWriteError, ResponsePayload};
 
 #[derive(Debug)]
 enum ResponseKind {
@@ -241,9 +242,9 @@ impl MethodResponse {
 
         let kind = ResponseKind::MethodCall;
 
-        match serde_json::to_writer(&mut writer, &Response::new(rp, id.clone())) {
+        match writer.write_json(&Response::new(rp, id.clone())) {
             Ok(_) => {
-                // SAFETY: serde_json does not emit invalid UTF-8.
+                // SAFETY: JSON codecs and raw fragments emit valid UTF-8.
                 let json = unsafe { String::from_utf8_unchecked(writer.into_bytes()) };
 
                 Self { json, success_or_error, kind }
@@ -256,7 +257,7 @@ impl MethodResponse {
                 } else {
                     let err = ErrorCode::InternalError;
                     let payload = ResponsePayload::<()>::error(err);
-                    let json = serde_json::to_string(&Response::new(payload, id))
+                    let json = request_codec::to_string(&Response::new(payload, id))
                         .expect("JSON serialization infallible; qed");
                     Self { json, success_or_error: MethodResponseResult::Failed(err.code()), kind }
                 }
@@ -276,9 +277,7 @@ impl MethodResponse {
     pub fn error<'a>(id: Id, err: impl Into<ErrorObject<'a>>) -> Self {
         let err: ErrorObject = err.into();
         let err_code = err.code();
-        let err = ResponsePayload::<()>::error_borrowed(err);
-        let json = serde_json::to_string(&Response::new(err, id))
-            .expect("JSON serialization infallible; qed");
+        let json = err.encode_response(id);
         Self {
             json,
             success_or_error: MethodResponseResult::Failed(err_code),
@@ -312,8 +311,8 @@ impl MethodResponse {
         max_response_size: usize,
     ) -> Self {
         let mut json = String::from(r#"{"jsonrpc":"2.0","id":"#);
-        // SAFETY: serde_json does not emit invalid UTF-8.
-        serde_json::to_writer(unsafe { json.as_mut_vec() }, &id)
+        // SAFETY: both RPC codecs emit valid UTF-8.
+        request_codec::to_writer(unsafe { json.as_mut_vec() }, &id)
             .expect("JSON serialization infallible; qed");
         json.push_str(r#","result":"#);
 
@@ -527,22 +526,23 @@ impl ResponseSink {
         &self,
         prefix: &[u8],
         value: &T,
-    ) -> Result<(), serde_json::Error> {
+    ) -> Result<(), ResponseWriteError> {
         // `send` keeps one byte for the closing brace.
         let max_len = self.remaining.load(Ordering::Relaxed).saturating_sub(1);
         let mut writer = BoundedWriter::new(max_len, 128);
-        let written = (&mut writer)
-            .write_all(prefix)
-            .map_err(serde_json::Error::io)
-            .and_then(|()| serde_json::to_writer(&mut writer, value));
+        let written = (|| -> Result<(), ResponseWriteError> {
+            (&mut writer).write_all(prefix).map_err(response_io_error)?;
+            writer.write_json(value)?;
+            Ok(())
+        })();
         if let Err(err) = written {
-            if err.is_io() {
+            if err.io_error_kind().is_some() {
                 self.remaining.store(0, Ordering::Relaxed);
             }
             return Err(err)
         }
         self.send(writer.into_bytes().into())
-            .map_err(|_| serde_json::Error::io(io::ErrorKind::BrokenPipe.into()))
+            .map_err(|_| response_io_error(io::ErrorKind::BrokenPipe.into()))
     }
 }
 
@@ -682,54 +682,6 @@ const STREAM_THRESHOLD: usize = 1024 * 1024;
 /// A response is shrunk only if more than half of its buffer, and more than this many bytes, is
 /// unused. Smaller buffers aren't worth reallocating.
 const RESPONSE_SHRINK_THRESHOLD: usize = 16 * 1024;
-
-/// Bounded writer that allows writing at most `max_len` bytes.
-#[derive(Debug, Clone)]
-struct BoundedWriter {
-    max_len: usize,
-    buf: Vec<u8>,
-}
-
-impl BoundedWriter {
-    /// Create a new bounded writer with room for `capacity` bytes.
-    pub fn new(max_len: usize, capacity: usize) -> Self {
-        Self { max_len, buf: Vec::with_capacity(capacity.min(max_len)) }
-    }
-
-    /// Consume the writer and extract the written bytes.
-    pub fn into_bytes(self) -> Vec<u8> {
-        self.buf
-    }
-}
-
-// serde_json emits a response as many small writes, so both methods are inlined into the
-// serializer and only check the limit, instead of going through the default `write_all` loop.
-impl io::Write for &mut BoundedWriter {
-    #[inline]
-    fn write(&mut self, buf: &[u8]) -> io::Result<usize> {
-        self.write_all(buf)?;
-        Ok(buf.len())
-    }
-
-    #[inline]
-    fn write_all(&mut self, buf: &[u8]) -> io::Result<()> {
-        if buf.len() > self.max_len - self.buf.len() {
-            return Err(limit_exceeded());
-        }
-        self.buf.extend_from_slice(buf);
-        Ok(())
-    }
-
-    #[inline]
-    fn flush(&mut self) -> io::Result<()> {
-        Ok(())
-    }
-}
-
-#[cold]
-fn limit_exceeded() -> io::Error {
-    io::Error::new(io::ErrorKind::OutOfMemory, "Memory capacity exceeded")
-}
 
 #[cfg(test)]
 mod tests {
@@ -948,7 +900,7 @@ mod tests {
         let result = ResponsePayload::success(&"success");
         let rp = &Response::new(result, Id::Number(1));
 
-        assert!(serde_json::to_writer(&mut writer, rp).is_ok());
+        assert!(writer.write_json(rp).is_ok());
         assert_eq!(
             String::from_utf8(writer.into_bytes()).unwrap(),
             r#"{"jsonrpc":"2.0","id":1,"result":"success"}"#
@@ -959,7 +911,7 @@ mod tests {
     fn bounded_serializer_cap_works() {
         let mut writer = BoundedWriter::new(100, 128);
         // NOTE: `"` is part of the serialization so 101 characters.
-        assert!(serde_json::to_writer(&mut writer, &"x".repeat(99)).is_err());
+        assert!(writer.write_json(&"x".repeat(99)).is_err());
     }
 
     /// Serializes `rp` like a method registered on a module.

@@ -24,8 +24,8 @@
 // IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER
 // DEALINGS IN THE SOFTWARE.
 
+use jsonrpsee_types::request_codec::RawValue;
 use serde::Serialize;
-use serde_json::value::RawValue;
 
 #[derive(Debug, Clone)]
 pub(crate) enum InnerSubscriptionErr {

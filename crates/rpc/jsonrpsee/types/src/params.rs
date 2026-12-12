@@ -30,14 +30,22 @@
 
 use std::{borrow::Cow, fmt};
 
+use crate::{
+    error::ErrorCode,
+    request_codec::{self, JsonValue},
+    ErrorObject, ErrorObjectOwned,
+};
 use serde::{
     de::{self, Deserializer, Unexpected, Visitor},
     ser::Serializer,
     Deserialize, Serialize,
 };
-use serde_json::Value as JsonValue;
 
-use crate::{error::ErrorCode, ErrorObject, ErrorObjectOwned};
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+use {
+    serde::de::SeqAccess,
+    sonic_rs::{JsonValueTrait, Read},
+};
 
 /// JSON-RPC v2 marker type.
 #[derive(Clone, Copy, Debug, Default, PartialEq, Eq)]
@@ -101,13 +109,39 @@ impl<'a> Params<'a> {
     /// useful when the RPC request has optional parameters at the tail that may or may not be
     /// present.
     pub fn sequence(&self) -> ParamsSequence<'_> {
-        let json = match self.0.as_ref() {
-            // It's assumed that params is `[a,b,c]`, if empty regard as no params.
-            Some(json) if json == "[]" => "",
-            Some(json) => json,
-            None => "",
-        };
-        ParamsSequence(json)
+        ParamsSequence::new(self.as_str().unwrap_or_default())
+    }
+
+    /// Decode the positional parameters in a single pass.
+    ///
+    /// The callback reads only the arguments it needs. Extra arguments are left unread.
+    #[doc(hidden)]
+    pub fn parse_positional<T>(
+        &'a self,
+        decode: impl FnOnce(&mut PositionalParams<'_, 'a>) -> Result<T, ErrorObjectOwned>,
+    ) -> Result<T, ErrorObjectOwned> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        {
+            let input = self.as_str().filter(|input| !input.is_empty()).unwrap_or("[]");
+            let Some(rest) = input.strip_prefix('[') else {
+                return Err(match input.chars().next() {
+                    Some(found) => unexpected_param_delimiter(found),
+                    None => invalid_params("No more params"),
+                })
+            };
+            // SeqAccess expects the opening bracket to have been consumed.
+            let mut deserializer = request_codec::Deserializer::from_str(rest);
+            decode(&mut PositionalParams(
+                sonic_rs::SeqAccess::new(&mut deserializer),
+                request_codec::SequencePosition::new(rest),
+            ))
+        }
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        decode(&mut PositionalParams(&mut self.sequence()))
     }
 
     /// Attempt to parse all parameters as an array or map into type `T`.
@@ -117,7 +151,8 @@ impl<'a> Params<'a> {
     {
         // NOTE(niklasad1): Option::None is serialized as `null` so we provide that here.
         let params = self.0.as_ref().map(AsRef::as_ref).unwrap_or("null");
-        serde_json::from_str(params).map_err(invalid_params)
+        request_codec::from_str(params)
+            .map_err(|error| invalid_params(request_codec::decode_error_message(error)))
     }
 
     /// Attempt to parse parameters as an array of a single value of type `T`, and returns that
@@ -161,14 +196,39 @@ impl<'a> Params<'a> {
 /// different types.
 ///
 /// Regards empty array `[]` as no parameters provided.
-#[derive(Debug, Copy, Clone)]
-pub struct ParamsSequence<'a>(&'a str);
+///
+/// With Sonic enabled this cursor owns a decoder and cannot be copied or cloned.
+#[derive(Debug)]
+#[cfg_attr(
+    not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))),
+    derive(Copy, Clone)
+)]
+pub struct ParamsSequence<'a>(
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    request_codec::Sequence<'a>,
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    &'a str,
+);
 
 impl<'a> ParamsSequence<'a> {
-    fn next_inner<T>(&mut self) -> Option<Result<T, ErrorObjectOwned>>
-    where
-        T: Deserialize<'a>,
-    {
+    fn new(json: &'a str) -> Self {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        return Self(request_codec::Sequence::new(json));
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        Self(if json == "[]" { "" } else { json })
+    }
+
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    fn next_inner<T: Deserialize<'a>>(&mut self) -> Option<Result<T, ErrorObjectOwned>> {
+        self.0.next()
+    }
+
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    fn next_inner<T: Deserialize<'a>>(&mut self) -> Option<Result<T, ErrorObjectOwned>> {
         let mut json = self.0;
         match json.chars().next()? {
             ']' => {
@@ -176,11 +236,7 @@ impl<'a> ParamsSequence<'a> {
                 return None;
             }
             '[' | ',' => json = &json[1..],
-            found => {
-                let errmsg =
-                    format!("Invalid params. Expected one of '[', ']' or ',' but found {found:?}");
-                return Some(Err(invalid_params(errmsg)));
-            }
+            found => return Some(Err(unexpected_param_delimiter(found))),
         }
 
         let mut iter = serde_json::Deserializer::from_str(json).into_iter::<T>();
@@ -188,7 +244,6 @@ impl<'a> ParamsSequence<'a> {
         match iter.next()? {
             Ok(value) => {
                 self.0 = json[iter.byte_offset()..].trim_start();
-
                 Some(Ok(value))
             }
             Err(e) => {
@@ -253,6 +308,51 @@ impl<'a> ParamsSequence<'a> {
     }
 }
 
+/// The positional argument reader used by generated RPC handlers.
+#[doc(hidden)]
+pub struct PositionalParams<'a, 'de>(
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    sonic_rs::SeqAccess<'a, Read<'de>>,
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    request_codec::SequencePosition<'de>,
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    &'a mut ParamsSequence<'de>,
+);
+
+impl fmt::Debug for PositionalParams<'_, '_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("PositionalParams").finish_non_exhaustive()
+    }
+}
+
+impl<'de> PositionalParams<'_, 'de> {
+    /// Decode the next required argument.
+    #[allow(clippy::should_implement_trait)]
+    pub fn next<T: Deserialize<'de>>(&mut self) -> Result<T, ErrorObjectOwned> {
+        self.next_inner()?.ok_or_else(|| invalid_params("No more params"))
+    }
+
+    /// Decode the next optional argument. Both missing values and null become `None`.
+    pub fn optional_next<T: Deserialize<'de>>(&mut self) -> Result<Option<T>, ErrorObjectOwned> {
+        self.next_inner::<Option<T>>().map(Option::flatten)
+    }
+
+    fn next_inner<T: Deserialize<'de>>(&mut self) -> Result<Option<T>, ErrorObjectOwned> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        return self.1.finish(self.0.next_element());
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        self.0.next_inner().transpose()
+    }
+}
+
+pub(crate) fn unexpected_param_delimiter(found: char) -> ErrorObjectOwned {
+    invalid_params(format!("Invalid params. Expected one of '[', ']' or ',' but found {found:?}"))
+}
+
 /// Id of a subscription, communicated by the server.
 #[derive(Debug, PartialEq, Clone, Hash, Eq, Serialize)]
 #[serde(untagged)]
@@ -267,6 +367,12 @@ impl From<SubscriptionId<'_>> for JsonValue {
     fn from(sub_id: SubscriptionId) -> Self {
         match sub_id {
             SubscriptionId::Num(n) => n.into(),
+            #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+            SubscriptionId::Str(s) => s.as_ref().into(),
+            #[cfg(not(all(
+                feature = "sonic-rs",
+                any(target_arch = "aarch64", target_arch = "x86_64")
+            )))]
             SubscriptionId::Str(s) => s.into_owned().into(),
         }
     }
@@ -288,6 +394,19 @@ impl<'a> TryFrom<JsonValue> for SubscriptionId<'a> {
     type Error = ();
 
     fn try_from(json: JsonValue) -> Result<SubscriptionId<'a>, ()> {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        {
+            if let Some(number) = json.as_u64() {
+                Ok(SubscriptionId::Num(number))
+            } else {
+                json.as_str().map(|s| SubscriptionId::Str(s.to_owned().into())).ok_or(())
+            }
+        }
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
         match json {
             JsonValue::String(s) => Ok(SubscriptionId::Str(s.into())),
             JsonValue::Number(n) => {
@@ -465,7 +584,7 @@ impl<'de: 'a, 'a> Deserialize<'de> for Id<'a> {
 /// Maximum message length of an invalid-params error, which can quote request input.
 const MAX_INVALID_PARAMS_MESSAGE: usize = 1024;
 
-fn invalid_params(e: impl ToString) -> ErrorObjectOwned {
+pub(crate) fn invalid_params(e: impl ToString) -> ErrorObjectOwned {
     let mut message = e.to_string();
     message.truncate(message.floor_char_boundary(MAX_INVALID_PARAMS_MESSAGE));
     ErrorObject::owned(ErrorCode::InvalidParams.code(), message, None::<()>)
@@ -534,7 +653,7 @@ mod test {
         assert!(matches!(id, Id::Str(Cow::Owned(_))));
         assert_eq!(id, Id::Str("a\nc".into()));
 
-        let id = Id::deserialize(JsonValue::from("abc")).unwrap();
+        let id = Id::deserialize(serde_json::Value::from("abc")).unwrap();
         assert!(matches!(id, Id::Str(Cow::Owned(_))));
     }
 
@@ -655,11 +774,20 @@ mod test {
         assert!(matches!(id, SubscriptionId::Str(Cow::Owned(_))));
         assert_eq!(id, SubscriptionId::Str("a\nc".into()));
 
-        let id = SubscriptionId::deserialize(JsonValue::from("abc")).unwrap();
+        let id = SubscriptionId::deserialize(serde_json::Value::from("abc")).unwrap();
         assert!(matches!(id, SubscriptionId::Str(Cow::Owned(_))));
 
         let id: SubscriptionId = serde_json::from_str("18446744073709551615").unwrap();
         assert_eq!(id, SubscriptionId::Num(u64::MAX));
+    }
+
+    #[test]
+    fn subscription_id_round_trips_through_active_json_value() {
+        for id in [SubscriptionId::Num(u64::MAX), SubscriptionId::Str("a\nc".into())] {
+            assert_eq!(SubscriptionId::try_from(JsonValue::from(id.clone())), Ok(id));
+        }
+        let bad_id = crate::request_codec::from_str::<JsonValue>("1.5").unwrap();
+        assert!(SubscriptionId::try_from(bad_id).is_err());
     }
 
     #[test]
@@ -701,9 +829,42 @@ mod test {
             serde_json::from_str::<SubscriptionPayload<()>>(ser).is_err(),
             "invalid type should not be deserializable"
         );
-        let dsr: SubscriptionPayload<JsonValue> = serde_json::from_str(ser).unwrap();
+        let dsr: SubscriptionPayload<serde_json::Value> = serde_json::from_str(ser).unwrap();
         assert_eq!(dsr.subscription, SubscriptionId::Str("9".into()));
         assert_eq!(dsr.result, serde_json::json!("offside"));
+    }
+
+    #[test]
+    fn positional_errors_use_the_position_within_the_argument() {
+        for (input, argument) in [("[\n [\"ok\"], [0]]", " [0]"), ("[[\"ok\"],\n [0]]", "\n [0]")] {
+            let expected = serde_json::from_str::<Vec<String>>(argument).unwrap_err().to_string();
+            let params = Params::new(Some(input));
+            let generated = params
+                .parse_positional(|seq| {
+                    seq.next::<Vec<&str>>()?;
+                    seq.next::<Vec<String>>()
+                })
+                .unwrap_err();
+            assert_eq!(generated.message(), expected);
+
+            let mut manual = params.sequence();
+            assert_eq!(manual.next::<Vec<&str>>().unwrap(), vec!["ok"]);
+            assert_eq!(manual.next::<Vec<String>>().unwrap_err().message(), expected);
+        }
+    }
+
+    #[test]
+    fn manual_sequence_reads_once_and_stops_after_a_type_error() {
+        let params = Params::new(Some(r#"[ "a,b]", {"nested":[1,2]}, "wrong", 4 ]"#));
+        let mut sequence = params.sequence();
+
+        assert_eq!(sequence.next::<&str>().unwrap(), "a,b]");
+        assert_eq!(
+            sequence.next::<serde_json::Value>().unwrap(),
+            serde_json::json!({"nested":[1,2]})
+        );
+        assert_eq!(sequence.next::<u64>().unwrap_err().code(), ErrorCode::InvalidParams.code());
+        assert_eq!(sequence.optional_next::<u64>().unwrap(), None);
     }
 
     #[test]

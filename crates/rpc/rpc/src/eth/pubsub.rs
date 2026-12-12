@@ -12,7 +12,7 @@ use alloy_rpc_types_eth::{
 use futures::{stream::BoxStream, FutureExt, StreamExt};
 use jsonrpsee::{
     server::{PendingSubscriptionAcceptError, SharedResult, SubscriptionMessage},
-    types::ErrorObject,
+    types::{request_codec, ErrorObject},
     PendingSubscriptionSink, SubscriptionSink,
 };
 use parking_lot::Mutex;
@@ -183,7 +183,7 @@ where
                 let current_sub_res = self.sync_status(initial_sync_status);
 
                 // send the current status immediately
-                let msg = SubscriptionMessage::new(
+                let msg = SubscriptionMessage::from_rpc_result(
                     accepted_sink.method_name(),
                     accepted_sink.subscription_id(),
                     &current_sub_res,
@@ -214,7 +214,7 @@ where
 
                         // send a new message now that the status changed
                         let sync_status = self.sync_status(current_syncing);
-                        let msg = SubscriptionMessage::new(
+                        let msg = SubscriptionMessage::from_rpc_result(
                             accepted_sink.method_name(),
                             accepted_sink.subscription_id(),
                             &sync_status,
@@ -318,10 +318,10 @@ where
 /// Helper to convert a serde error into an [`ErrorObject`]
 #[derive(Debug, thiserror::Error)]
 #[error("Failed to serialize subscription item: {0}")]
-pub struct SubscriptionSerializeError(#[from] serde_json::Error);
+pub struct SubscriptionSerializeError(#[from] request_codec::Error);
 
 impl SubscriptionSerializeError {
-    const fn new(err: serde_json::Error) -> Self {
+    const fn new(err: request_codec::Error) -> Self {
         Self(err)
     }
 }
@@ -356,7 +356,7 @@ where
                         break  Ok(())
                     },
                 };
-                let msg = SubscriptionMessage::new(
+                let msg = SubscriptionMessage::from_rpc_result(
                     sink.method_name(),
                     sink.subscription_id(),
                     &item
@@ -544,7 +544,7 @@ impl SharedFeed {
                         *self.sender.lock() = None;
                         break
                     };
-                    match SharedResult::new(&item) {
+                    match SharedResult::from_rpc_result(&item) {
                         Ok(result) => {
                             if sender.send(result).is_err() && self.stop_if_unused(&sender) {
                                 break

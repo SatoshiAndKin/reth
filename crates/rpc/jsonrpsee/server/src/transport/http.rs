@@ -94,7 +94,7 @@ pub mod response {
     use jsonrpsee_core::server::{MethodResponse, ResponseBody};
     use jsonrpsee_types::{
         error::{reject_too_big_request, ErrorCode},
-        ErrorObjectOwned, Id, Response, ResponsePayload,
+        Id,
     };
 
     use crate::{HttpBody, HttpResponse};
@@ -104,9 +104,7 @@ pub mod response {
 
     /// Create a response for json internal error.
     pub fn internal_error() -> HttpResponse {
-        let err = ResponsePayload::<()>::error(ErrorObjectOwned::from(ErrorCode::InternalError));
-        let rp = Response::new(err, Id::Null);
-        let error = serde_json::to_string(&rp).expect("built from known-good data; qed");
+        let error = MethodResponse::error(Id::Null, ErrorCode::InternalError).into_json();
 
         from_template(hyper::StatusCode::INTERNAL_SERVER_ERROR, error, JSON)
     }
@@ -122,9 +120,7 @@ pub mod response {
 
     /// Create a json response for oversized requests (413)
     pub fn too_large(limit: u32) -> HttpResponse {
-        let err = ResponsePayload::<()>::error(reject_too_big_request(limit));
-        let rp = Response::new(err, Id::Null);
-        let error = serde_json::to_string(&rp).expect("JSON serialization infallible; qed");
+        let error = MethodResponse::error(Id::Null, reject_too_big_request(limit)).into_json();
 
         from_template(hyper::StatusCode::PAYLOAD_TOO_LARGE, error, JSON)
     }
@@ -147,8 +143,7 @@ pub mod response {
 
     /// Create a json response for empty or malformed requests (400)
     pub fn malformed() -> HttpResponse {
-        let rp = Response::new(ResponsePayload::<()>::error(ErrorCode::ParseError), Id::Null);
-        let error = serde_json::to_string(&rp).expect("JSON serialization infallible; qed");
+        let error = MethodResponse::error(Id::Null, ErrorCode::ParseError).into_json();
 
         from_template(hyper::StatusCode::BAD_REQUEST, error, JSON)
     }

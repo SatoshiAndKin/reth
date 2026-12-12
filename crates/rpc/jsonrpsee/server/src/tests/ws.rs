@@ -861,8 +861,8 @@ async fn ws_server_backpressure_works() {
             "unsubscribe_with_backpressure_aggregation",
             move |_, pending, mut backpressure_tx| async move {
                 let sink = pending.accept().await?;
-                let n = serde_json::value::to_raw_value(&1).unwrap();
-                let bp = serde_json::value::to_raw_value(&2).unwrap();
+                let n = jsonrpsee_core::to_json_raw_value(&1).unwrap();
+                let bp = jsonrpsee_core::to_json_raw_value(&2).unwrap();
 
                 let mut msg = n.clone();
                 let mut backpressure_signaled = false;
@@ -1200,7 +1200,8 @@ async fn server_with_flooding_subscription(
             "unsubscribe_flood",
             |_, pending, ended_tx| async move {
                 let sink = pending.accept().await?;
-                let notification = serde_json::value::to_raw_value(&"x".repeat(64 * 1024)).unwrap();
+                let notification =
+                    jsonrpsee_core::to_json_raw_value(&"x".repeat(64 * 1024)).unwrap();
                 while sink.send(notification.clone()).await.is_ok() {}
                 let _ = ended_tx.send(());
                 Ok(())

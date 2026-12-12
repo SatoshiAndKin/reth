@@ -23,7 +23,7 @@ sonic-rs = ["dep:sonic-rs"]
 
 [dependencies]
 serde = { workspace = true, features = ["derive", "alloc"] }
-serde_json = { workspace = true, features = ["raw_value"] }
+serde_json = { workspace = true, features = ["raw_value", "std"] }
 thiserror = { workspace = true, features = ["std"] }
 
 [target.'cfg(any(target_arch = "aarch64", target_arch = "x86_64"))'.dependencies]

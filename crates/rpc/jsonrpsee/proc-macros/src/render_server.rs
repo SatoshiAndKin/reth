@@ -352,13 +352,9 @@ impl RpcDescription {
                 let is_option = is_option(ty);
                 let next_method = if is_option { quote!(optional_next) } else { quote!(next) };
                 quote! {
-                    let #arg_pat: #ty = match seq.#next_method() {
-                        Ok(v) => v,
-                        Err(e) => {
-                            #reexports::log_fail_parse(stringify!(#arg_pat), stringify!(#ty), &e, #is_option);
-                            #error_ret
-                        }
-                    };
+                    let #arg_pat: #ty = seq.#next_method().inspect_err(|error| {
+                        #reexports::log_fail_parse(stringify!(#arg_pat), stringify!(#ty), error, #is_option);
+                    })?;
                 }
             });
 
@@ -370,9 +366,13 @@ impl RpcDescription {
 
             quote! {
                 #free_params
-                let mut seq = params.sequence();
-                #(#decode_fields);*
-                (#params_fields)
+                match params.parse_positional(|seq| {
+                    #(#decode_fields);*
+                    Ok((#params_fields))
+                }) {
+                    Ok(decoded) => decoded,
+                    Err(e) => { #error_ret }
+                }
             }
         };
 

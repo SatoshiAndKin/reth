@@ -156,6 +156,6 @@ impl_into_response!(
     String,
     &'static str,
     bool,
-    serde_json::Value,
+    crate::JsonValue,
     ()
 );

@@ -1,8 +1,10 @@
 use alloy_eips::BlockId;
 use alloy_primitives::{map::AddressMap, U256, U64};
-use jsonrpsee::{core::RpcResult, proc_macros::rpc};
+use jsonrpsee::{
+    core::{JsonRawValue, RpcResult},
+    proc_macros::rpc,
+};
 use serde::{Deserialize, Serialize};
-use serde_json::value::RawValue;
 
 // Required for the subscription attributes below
 use reth_chain_state as _;
@@ -30,7 +32,7 @@ pub trait RethApi {
         &self,
         block_id: BlockId,
         count: Option<U64>,
-    ) -> RpcResult<Option<Box<RawValue>>>;
+    ) -> RpcResult<Option<Box<JsonRawValue>>>;
 
     /// Controls the JIT backend, if one is configured.
     #[method(name = "jit")]

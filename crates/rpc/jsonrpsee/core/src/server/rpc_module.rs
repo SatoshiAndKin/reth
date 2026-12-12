@@ -670,7 +670,7 @@ impl<Context: Send + Sync + 'static> RpcModule<Context> {
     ///     //
     ///     // If you need some other behavior implement or custom format of the error field
     ///     // you need to manually handle that.
-    ///     let msg = serde_json::value::to_raw_value(&sum).unwrap();
+    ///     let msg = jsonrpsee_core::to_json_raw_value(&sum).unwrap();
     ///
     ///     // This fails only if the connection is closed
     ///     sink.send(msg).await?;
@@ -817,7 +817,7 @@ impl<Context: Send + Sync + 'static> RpcModule<Context> {
     ///         let sink = pending.accept().await.unwrap();
     ///         let sum = val + (*ctx);
     ///
-    ///         let msg = serde_json::value::to_raw_value(&sum).unwrap();
+    ///         let msg = jsonrpsee_core::to_json_raw_value(&sum).unwrap();
     ///
     ///         // This fails only if the connection is closed
     ///         sink.send(msg).await.unwrap();

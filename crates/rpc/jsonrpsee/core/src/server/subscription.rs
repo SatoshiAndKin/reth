@@ -34,15 +34,15 @@ use crate::{
         rpc_module::ConnectionId,
     },
     traits::IdProvider,
+    JsonRawValue,
 };
 use jsonrpsee_types::{
-    response::SubscriptionPayloadError, ErrorCode, ErrorObjectOwned, Id, SubscriptionId,
-    SubscriptionPayload, SubscriptionResponse,
+    request_codec, response::SubscriptionPayloadError, ErrorCode, ErrorObjectOwned, Id,
+    SubscriptionId, SubscriptionPayload, SubscriptionResponse,
 };
 use parking_lot::Mutex;
 use rustc_hash::FxHashMap;
 use serde::Serialize;
-use serde_json::value::RawValue;
 use std::{collections::hash_map::Entry, sync::Arc, time::Duration};
 use tokio::sync::{mpsc, oneshot, OwnedSemaphorePermit, Semaphore};
 
@@ -124,7 +124,7 @@ pub enum SubscriptionMessageInner {
     /// Complete JSON message.
     Complete(String),
     /// Need subscription ID and method name.
-    NeedsData(Box<RawValue>),
+    NeedsData(Box<JsonRawValue>),
     /// A result shared with other subscriptions, which needs the subscription ID and method name.
     Shared(SharedResult),
 }
@@ -133,8 +133,8 @@ pub enum SubscriptionMessageInner {
 #[derive(Debug, Clone)]
 pub struct SubscriptionMessage(pub(crate) SubscriptionMessageInner);
 
-impl From<Box<RawValue>> for SubscriptionMessage {
-    fn from(json: Box<RawValue>) -> Self {
+impl From<Box<JsonRawValue>> for SubscriptionMessage {
+    fn from(json: Box<JsonRawValue>) -> Self {
         Self(SubscriptionMessageInner::NeedsData(json))
     }
 }
@@ -148,8 +148,23 @@ impl SubscriptionMessage {
         method: &str,
         subscription: SubscriptionId,
         result: &impl Serialize,
-    ) -> Result<Self, serde_json::Error> {
-        let json = serde_json::to_string(&SubscriptionResponse::new(
+    ) -> Result<Self, request_codec::Error> {
+        let json = request_codec::to_compatible_string(&SubscriptionResponse::new(
+            method.into(),
+            SubscriptionPayload { subscription, result },
+        ))?;
+        Ok(Self::from_complete_message(json))
+    }
+
+    /// Serializes a typed RPC result using the active RPC codec.
+    ///
+    /// Results containing a `serde_json::value::RawValue` must use [`Self::new`] instead.
+    pub fn from_rpc_result(
+        method: &str,
+        subscription: SubscriptionId,
+        result: &impl Serialize,
+    ) -> Result<Self, request_codec::Error> {
+        let json = request_codec::to_string(&SubscriptionResponse::new(
             method.into(),
             SubscriptionPayload { subscription, result },
         ))?;
@@ -178,8 +193,15 @@ impl SharedResult {
     /// Serializes `result` for use in [`SubscriptionMessage::from_shared`].
     ///
     /// Fails if `result` couldn't be serialized.
-    pub fn new(result: &impl Serialize) -> Result<Self, serde_json::Error> {
-        Ok(Self(serde_json::to_string(result)?.into()))
+    pub fn new(result: &impl Serialize) -> Result<Self, request_codec::Error> {
+        Ok(Self(request_codec::to_compatible_string(result)?.into()))
+    }
+
+    /// Serializes a typed RPC result once using the active RPC codec.
+    ///
+    /// Results containing a `serde_json::value::RawValue` must use [`Self::new`] instead.
+    pub fn from_rpc_result(result: &impl Serialize) -> Result<Self, request_codec::Error> {
+        Ok(Self(request_codec::to_string(result)?.into()))
     }
 }
 
@@ -527,8 +549,8 @@ pub struct SubscriptionState<'a> {
 /// Followed by a result and [`NOTIFICATION_SUFFIX`], it matches what serializing a
 /// [`SubscriptionResponse`] produces byte for byte.
 pub(crate) fn notification_prefix(method: &str, sub_id: &SubscriptionId) -> Arc<str> {
-    let method = serde_json::to_string(method).expect("Serialize infallible; qed");
-    let sub_id = serde_json::to_string(sub_id).expect("Serialize infallible; qed");
+    let method = request_codec::to_string(method).expect("Serialize infallible; qed");
+    let sub_id = request_codec::to_string(sub_id).expect("Serialize infallible; qed");
     format!(r#"{{"jsonrpc":"2.0","method":{method},"params":{{"subscription":{sub_id},"result":"#)
         .into()
 }
@@ -564,7 +586,7 @@ pub(crate) fn sub_err_to_json(
     sub_id: SubscriptionId,
     method: &str,
 ) -> String {
-    serde_json::to_string(&jsonrpsee_types::response::SubscriptionError::new(
+    request_codec::to_compatible_string(&jsonrpsee_types::response::SubscriptionError::new(
         method.into(),
         SubscriptionPayloadError { subscription: sub_id, error },
     ))
@@ -574,10 +596,12 @@ pub(crate) fn sub_err_to_json(
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::server::{MethodCallback, Methods, RpcModule};
+    use crate::{
+        server::{MethodCallback, Methods, RpcModule},
+        to_json_raw_value as to_raw_value,
+    };
     use futures_util::FutureExt;
     use jsonrpsee_types::Params;
-    use serde_json::value::to_raw_value;
     use std::{
         sync::atomic::{AtomicBool, Ordering},
         time::Instant,
@@ -699,6 +723,20 @@ mod tests {
     }
 
     #[test]
+    fn subscription_error_keeps_raw_data_verbatim() {
+        let raw = JsonRawValue::from_string(r#"{"reason":[1e+03, "broken"]}"#.to_owned()).unwrap();
+        let json = sub_err_to_json(
+            SubscriptionError::from_json(raw),
+            SubscriptionId::Num(7),
+            "eth_subscription",
+        );
+        assert_eq!(
+            json,
+            r#"{"jsonrpc":"2.0","method":"eth_subscription","params":{"subscription":7,"error":{"reason":[1e+03, "broken"]}}}"#,
+        );
+    }
+
+    #[test]
     fn spliced_notifications_match_serialized_notifications() {
         let results = [
             serde_json::json!(null),
@@ -717,13 +755,17 @@ mod tests {
                 let prefix = notification_prefix(method, id);
                 for result in &results {
                     let serialized = SubscriptionMessage::new(method, id.clone(), result).unwrap();
+                    let typed =
+                        SubscriptionMessage::from_rpc_result(method, id.clone(), result).unwrap();
                     let expected = sub_message_to_json(serialized, &prefix);
 
-                    let shared =
-                        SubscriptionMessage::from_shared(SharedResult::new(result).unwrap());
+                    let shared = SubscriptionMessage::from_shared(
+                        SharedResult::from_rpc_result(result).unwrap(),
+                    );
                     assert_eq!(sub_message_to_json(shared, &prefix), expected);
                     let raw = SubscriptionMessage::from(to_raw_value(result).unwrap());
                     assert_eq!(sub_message_to_json(raw, &prefix), expected);
+                    assert_eq!(sub_message_to_json(typed, &prefix), expected);
                 }
             }
         }
