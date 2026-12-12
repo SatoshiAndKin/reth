@@ -72,11 +72,11 @@ use tokio::sync::{AcquireError, OwnedSemaphorePermit};
 use tokio_stream::StreamExt;
 
 #[cfg(feature = "js-tracer")]
-use alloy_rpc_types_trace::geth::GethDebugTracerConfig;
-#[cfg(feature = "js-tracer")]
-use evm2_inspectors::tracing::js::JsInspectorInterrupt;
-#[cfg(feature = "js-tracer")]
-use jiff::fmt::friendly::SpanParser;
+use {
+    alloy_rpc_types_trace::geth::{mux::MuxConfig, GethDebugTracerConfig},
+    evm2_inspectors::tracing::{decode_tracer_config, js::JsInspectorInterrupt},
+    jiff::fmt::friendly::SpanParser,
+};
 
 /// `debug` API implementation.
 ///
@@ -1889,10 +1889,10 @@ fn runs_js_tracer(tracer: &GethDebugTracerType, config: &GethDebugTracerConfig) 
     match tracer {
         GethDebugTracerType::JsTracer(_) => true,
         GethDebugTracerType::BuiltInTracer(GethDebugBuiltInTracerType::MuxTracer) => {
-            config.clone().into_mux_config().is_ok_and(|mux| {
-                mux.0.iter().any(|(tracer, config)| {
-                    runs_js_tracer(tracer, &config.clone().unwrap_or_default())
-                })
+            decode_tracer_config::<MuxConfig>(config).is_ok_and(|mux| {
+                mux.0
+                    .into_iter()
+                    .any(|(tracer, config)| runs_js_tracer(&tracer, &config.unwrap_or_default()))
             })
         }
         GethDebugTracerType::BuiltInTracer(_) => false,

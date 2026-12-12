@@ -104,6 +104,7 @@ jsonrpsee = { workspace = true, features = ["server"] }
 serde_json = { workspace = true, features = ["raw_value"] }
 
 [features]
+sonic-rs = ["evm2-inspectors/sonic-rs", "jsonrpsee/sonic-rs"]
 js-tracer = [
     "dep:jiff",
     "evm2-inspectors/js-tracer",

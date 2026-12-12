@@ -11,6 +11,10 @@
 use http::HeaderMap;
 use jsonrpsee_server::HttpResponse;
 
+// Enable the codec in the JWT library used by Alloy's JwtSecret.
+#[cfg(feature = "sonic-rs")]
+use jsonwebtoken as _;
+
 mod auth_client_layer;
 mod auth_layer;
 mod compression_layer;

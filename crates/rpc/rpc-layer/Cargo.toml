@@ -17,11 +17,15 @@ alloy-rpc-types-engine = { workspace = true, features = ["jwt-aws-lc-rs", "serde
 http.workspace = true
 http-body-util.workspace = true
 jsonrpsee-server.workspace = true
+jsonwebtoken = { version = "10.4.0", default-features = false, optional = true }
 pin-project.workspace = true
 tokio = { workspace = true, features = ["sync", "time"] }
 tower.workspace = true
 tower-http = { workspace = true, features = ["compression-br", "compression-deflate", "compression-gzip", "compression-zstd", "decompression-br", "decompression-deflate", "decompression-gzip", "decompression-zstd"] }
 tracing.workspace = true
+
+[features]
+sonic-rs = ["dep:jsonwebtoken", "jsonwebtoken/sonic-rs"]
 
 [dev-dependencies]
 bytes.workspace = true
