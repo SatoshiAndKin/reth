@@ -14,7 +14,7 @@ mod bounded;
 pub use bounded::{response_io_error, to_compatible_string, BoundedWriter, ResponseWriteError};
 
 #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-pub use sonic::{from_slice, from_str, Deserializer, Error, RawValue};
+pub use sonic::{decode_error_message, from_slice, from_str, Deserializer, Error, RawValue};
 
 #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
 pub use serde_json::{to_string, to_value, to_writer, Value as JsonValue};
@@ -23,10 +23,11 @@ pub use serde_json::{to_string, to_value, to_writer, Value as JsonValue};
 pub use sonic_rs::{to_string, to_writer, Value as JsonValue};
 
 #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-pub(crate) use sonic::{decode_error_message, Sequence, SequencePosition};
+pub(crate) use sonic::{Sequence, SequencePosition};
 
+/// Formats a decoder error for an RPC error response.
 #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
-pub(crate) fn decode_error_message(error: Error) -> String {
+pub fn decode_error_message(error: Error) -> String {
     error.to_string()
 }
 

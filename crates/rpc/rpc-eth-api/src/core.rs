@@ -4,15 +4,15 @@ use crate::{
     helpers::{
         Call, EthApiSpec, EthBlocks, EthCall, EthFees, EthState, EthTransactions, FullEthApi,
     },
-    simulate::parse_simulate_payload,
-    BoundedCallMany, BoundedRewardPercentiles, RpcBlock, RpcHeader, RpcReceipt, RpcTransaction,
+    BoundedCallMany, BoundedRewardPercentiles, RawSimulatePayload, RpcBlock, RpcHeader, RpcReceipt,
+    RpcTransaction,
 };
 use alloy_dyn_abi::TypedData;
 use alloy_eips::{eip2930::AccessListResult, eip7928::BlockAccessList, BlockId, BlockNumberOrTag};
 use alloy_json_rpc::RpcObject;
 use alloy_primitives::{Address, Bytes, B256, B64, U256, U64};
 use alloy_rpc_types_eth::{
-    simulate::{RawSimulatePayload, SimulatedBlock},
+    simulate::SimulatedBlock,
     state::{EvmOverrides, StateOverride},
     BlockOverrides, Bundle, EIP1186AccountProofResponse, EthCallResponse, FeeHistory, Index,
     StateContext, SyncStatus, Work,
@@ -767,7 +767,7 @@ where
         // the simulation.
         let _permit = self.tracing_task_guard().clone().acquire_owned().await;
         let max_blocks = usize::try_from(Call::max_simulate_blocks(self)).unwrap_or(usize::MAX);
-        let payload = parse_simulate_payload(payload, max_blocks)?;
+        let payload = payload.parse(max_blocks)?;
         Ok(EthCall::simulate_v1(self, payload, block_number).await?)
     }
 
