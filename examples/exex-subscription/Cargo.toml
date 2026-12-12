@@ -19,7 +19,6 @@ futures.workspace = true
 jsonrpsee = { workspace = true, features = ["server", "macros"] }
 tokio.workspace = true
 serde.workspace = true
-serde_json.workspace = true
 tracing.workspace = true
 
 [lints]
