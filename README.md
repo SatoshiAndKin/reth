@@ -92,8 +92,9 @@ Build with `cargo build --locked --release -p reth --features sonic-rs` to
 use Sonic-rs for the JSON-RPC codec and its Rust API types on x86-64 and
 AArch64. This covers HTTP, WebSocket, and IPC, including argument decoding,
 bounded and streamed replies, subscriptions, and error data. The codec can
-forward raw JSON from dependencies that use `serde_json`. Default builds use
-`serde_json` for RPC.
+forward raw JSON from dependencies that use `serde_json`. Sonic also decodes
+Geth tracer options and handles JSON text for JavaScript tracers, opcode
+faults, and Engine API JWTs. Default builds use `serde_json` for these codecs.
 
 To fully test Reth, you will need to have [Geth installed](https://geth.ethereum.org/docs/getting-started/installing-geth), but it is possible to run a subset of tests without Geth.
 

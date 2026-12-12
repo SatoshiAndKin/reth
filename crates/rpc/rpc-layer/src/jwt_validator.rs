@@ -18,12 +18,20 @@ impl JwtAuthValidator {
     pub const fn new(secret: JwtSecret) -> Self {
         Self { secret }
     }
+
+    fn validate_token(&self, jwt: &str) -> Result<(), JwtError> {
+        #[cfg(feature = "sonic-rs")]
+        return crate::sonic_jwt::validate(&self.secret, jwt);
+
+        #[cfg(not(feature = "sonic-rs"))]
+        self.secret.validate(jwt)
+    }
 }
 
 impl AuthValidator for JwtAuthValidator {
     fn validate(&self, headers: &HeaderMap) -> Result<(), HttpResponse> {
         match get_bearer(headers) {
-            Some(jwt) => match self.secret.validate(jwt) {
+            Some(jwt) => match self.validate_token(jwt) {
                 Ok(_) => Ok(()),
                 Err(e) => {
                     error!(target: "engine::jwt-validator", "Invalid JWT: {e}");

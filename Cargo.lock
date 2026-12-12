@@ -695,7 +695,7 @@ dependencies = [
  "derive_more",
  "ethereum_ssz",
  "ethereum_ssz_derive",
- "jsonwebtoken",
+ "jsonwebtoken 10.4.0 (registry+https://github.com/rust-lang/crates.io-index)",
  "rand 0.8.8",
  "serde",
  "strum 0.27.2",
@@ -3801,8 +3801,7 @@ dependencies = [
 [[package]]
 name = "evm2-inspectors"
 version = "1.0.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "798151ffea08880cbdef54b9d72cfe78936e0482ce74b60793c4384d96d71e3e"
+source = "git+https://github.com/SatoshiAndKin/evm2.git?rev=4a2ed757eebc52c1b87f4041ddfcf114e952beb0#4a2ed757eebc52c1b87f4041ddfcf114e952beb0"
 dependencies = [
  "alloy-consensus",
  "alloy-eip2930",
@@ -3820,6 +3819,7 @@ dependencies = [
  "num-bigint 0.5.1",
  "serde",
  "serde_json",
+ "sonic-rs",
  "thiserror 2.0.21",
 ]
 
@@ -5840,6 +5840,22 @@ dependencies = [
  "serde",
  "serde_json",
  "signature 2.2.0",
+ "zeroize",
+]
+
+[[package]]
+name = "jsonwebtoken"
+version = "10.4.0"
+source = "git+https://github.com/SatoshiAndKin/jsonwebtoken.git?rev=eb4cdb37d3e4dbed6a3df6f129775c1e4ab7cd89#eb4cdb37d3e4dbed6a3df6f129775c1e4ab7cd89"
+dependencies = [
+ "aws-lc-rs",
+ "base64 0.22.1",
+ "getrandom 0.2.17",
+ "js-sys",
+ "serde",
+ "serde_json",
+ "signature 2.2.0",
+ "sonic-rs",
  "zeroize",
 ]
 
@@ -10641,6 +10657,7 @@ dependencies = [
  "http-body-util",
  "jsonrpsee",
  "jsonrpsee-server",
+ "jsonwebtoken 10.4.0 (git+https://github.com/SatoshiAndKin/jsonwebtoken.git?rev=eb4cdb37d3e4dbed6a3df6f129775c1e4ab7cd89)",
  "pin-project",
  "reqwest",
  "tokio",

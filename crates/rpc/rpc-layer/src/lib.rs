@@ -16,6 +16,8 @@ mod auth_layer;
 mod compression_layer;
 mod decompression_layer;
 mod jwt_validator;
+#[cfg(feature = "sonic-rs")]
+mod sonic_jwt;
 
 pub use auth_layer::{AuthService, ResponseFuture};
 pub use compression_layer::CompressionLayer;

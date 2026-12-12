@@ -59,7 +59,7 @@ alloy-rpc-client = { workspace = true, features = ["reqwest", "ws", "ipc"] }
 alloy-transport.workspace = true
 
 [features]
-sonic-rs = ["jsonrpsee/sonic-rs"]
+sonic-rs = ["reth-rpc/sonic-rs", "reth-rpc-layer/sonic-rs"]
 
 [dev-dependencies]
 reth-ethereum-primitives.workspace = true

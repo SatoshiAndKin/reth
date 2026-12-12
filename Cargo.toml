@@ -450,7 +450,7 @@ reth-zstd-compressors = { version = "0.9.0", default-features = false }
 
 # evm2
 evm2 = { version = "1.0.0", default-features = false }
-evm2-inspectors = { version = "1.0.0", default-features = false }
+evm2-inspectors = { git = "https://github.com/SatoshiAndKin/evm2.git", rev = "4a2ed757eebc52c1b87f4041ddfcf114e952beb0", default-features = false }
 evm2-jit = { version = "1.0.0", default-features = false }
 
 # eth
