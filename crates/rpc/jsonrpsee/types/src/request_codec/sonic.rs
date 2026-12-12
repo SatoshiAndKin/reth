@@ -3,9 +3,17 @@
 //!
 //! [SatoshiAndKin Alloy request codec]: https://github.com/SatoshiAndKin/alloy/blob/add32c6a24d69a62110817613b290b931f9d3d74/crates/json-rpc/src/codec/sonic.rs
 
-use serde::{Deserialize, Serialize};
-use sonic_rs::LazyValue;
+use serde::{
+    de::{DeserializeSeed, SeqAccess},
+    Deserialize, Serialize,
+};
+use sonic_rs::{LazyValue, Read};
 use std::{borrow::Cow, fmt};
+
+use crate::{
+    params::{invalid_params, unexpected_param_delimiter},
+    ErrorObjectOwned,
+};
 
 pub use sonic_rs::{from_str, Deserializer, Error};
 
@@ -21,6 +29,66 @@ pub(crate) fn decode_error_message(error: Error) -> String {
         message.truncate(excerpt);
     }
     message
+}
+
+pub(crate) struct Sequence<'a> {
+    decoder: Option<Deserializer<Read<'a>>>,
+    invalid_delimiter: Option<char>,
+    started: bool,
+}
+
+impl<'a> Sequence<'a> {
+    pub(crate) fn new(input: &'a str) -> Self {
+        let (decoder, invalid_delimiter) = match input.chars().next() {
+            Some('[' | ',') => (Some(Deserializer::from_str(&input[1..])), None),
+            Some(']') | None => (None, None),
+            Some(found) => (None, Some(found)),
+        };
+        Self { decoder, invalid_delimiter, started: false }
+    }
+
+    pub(crate) fn next<T: Deserialize<'a>>(&mut self) -> Option<Result<T, ErrorObjectOwned>> {
+        if let Some(found) = self.invalid_delimiter {
+            return Some(Err(unexpected_param_delimiter(found)))
+        }
+        let mut access = sonic_rs::SeqAccess::new(self.decoder.as_mut()?);
+        // A new SeqAccess expects the first element. Mark that element as read without
+        // moving the decoder, so it consumes the comma before the next typed value.
+        let value = if self.started {
+            access.next_element_seed(ResumeSequence).and_then(|_| access.next_element())
+        } else {
+            self.started = true;
+            access.next_element()
+        };
+        match value {
+            Ok(Some(value)) => Some(Ok(value)),
+            Ok(None) => {
+                self.decoder = None;
+                None
+            }
+            Err(error) => {
+                self.decoder = None;
+                Some(Err(invalid_params(decode_error_message(error))))
+            }
+        }
+    }
+}
+
+impl fmt::Debug for Sequence<'_> {
+    fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
+        f.debug_struct("Sequence").field("started", &self.started).finish_non_exhaustive()
+    }
+}
+
+/// Marks an element as read in a fresh SeqAccess without advancing its decoder.
+struct ResumeSequence;
+
+impl<'de> DeserializeSeed<'de> for ResumeSequence {
+    type Value = ();
+
+    fn deserialize<D: serde::Deserializer<'de>>(self, _: D) -> Result<(), D::Error> {
+        Ok(())
+    }
 }
 
 /// JSON text for a single value.

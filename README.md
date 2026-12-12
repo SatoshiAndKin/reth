@@ -90,8 +90,8 @@ See the docs for detailed instructions on how to [build from source](https://ret
 
 Build with `cargo build --locked --release -p reth --features sonic-rs` to
 use Sonic-rs for JSON-RPC request envelopes and generated method arguments over
-HTTP, WebSocket, and IPC on x86-64 and AArch64. Sonic also classifies malformed
-requests and serializes typed Ethereum subscription notifications. Generic
+HTTP, WebSocket, and IPC on x86-64 and AArch64. Sonic also decodes the manual
+argument cursor and serializes typed Ethereum subscriptions and RPC errors. Generic
 responses, raw JSON compatibility paths, and dependencies can still use
 `serde_json`. Default builds use `serde_json` for RPC.
 

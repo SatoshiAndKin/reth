@@ -28,7 +28,7 @@
 
 use super::{helpers::MethodSink, MethodResponse, ResponsePayload};
 use crate::{
-    error::SubscriptionError,
+    error::{InnerSubscriptionErr, SubscriptionError},
     server::{
         error::{DisconnectError, PendingSubscriptionAcceptError, SendTimeoutError, TrySendError},
         rpc_module::ConnectionId,
@@ -586,11 +586,25 @@ pub(crate) fn sub_err_to_json(
     sub_id: SubscriptionId,
     method: &str,
 ) -> String {
-    serde_json::to_string(&jsonrpsee_types::response::SubscriptionError::new(
-        method.into(),
-        SubscriptionPayloadError { subscription: sub_id, error },
-    ))
-    .expect("Serialize infallible; qed")
+    fn encode(method: &str, sub_id: SubscriptionId<'_>, error: impl Serialize) -> String {
+        request_codec::to_string(&jsonrpsee_types::response::SubscriptionError::new(
+            method.into(),
+            SubscriptionPayloadError { subscription: sub_id, error },
+        ))
+        .expect("Serialize infallible; qed")
+    }
+
+    match &error.0 {
+        InnerSubscriptionErr::String(message) => encode(method, sub_id, message),
+        InnerSubscriptionErr::Json(raw) => match request_codec::borrow_raw(raw) {
+            Ok(json) => encode(method, sub_id, json),
+            Err(_) => serde_json::to_string(&jsonrpsee_types::response::SubscriptionError::new(
+                method.into(),
+                SubscriptionPayloadError { subscription: sub_id, error },
+            ))
+            .expect("Serialize infallible; qed"),
+        },
+    }
 }
 
 #[cfg(test)]
@@ -718,6 +732,20 @@ mod tests {
         assert_eq!(harness.unsubscribe(3, conn_id), r#"{"jsonrpc":"2.0","id":3,"result":true}"#);
         assert!(first.is_closed());
         assert_eq!(harness.unsubscribe(4, conn_id), r#"{"jsonrpc":"2.0","id":4,"result":false}"#);
+    }
+
+    #[test]
+    fn subscription_error_keeps_raw_data_verbatim() {
+        let raw = RawValue::from_string(r#"{"reason":[1e+03, "broken"]}"#.to_owned()).unwrap();
+        let json = sub_err_to_json(
+            SubscriptionError::from_json(raw),
+            SubscriptionId::Num(7),
+            "eth_subscription",
+        );
+        assert_eq!(
+            json,
+            r#"{"jsonrpc":"2.0","method":"eth_subscription","params":{"subscription":7,"error":{"reason":[1e+03, "broken"]}}}"#,
+        );
     }
 
     #[test]

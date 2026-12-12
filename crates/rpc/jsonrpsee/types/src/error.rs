@@ -31,6 +31,11 @@ use serde_json::value::RawValue;
 use std::borrow::{Borrow, Cow as StdCow};
 use thiserror::Error;
 
+use crate::{Id, Response, ResponsePayload};
+
+#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+use crate::{request_codec, TwoPointZero};
+
 /// Owned variant of [`ErrorObject`].
 pub type ErrorObjectOwned = ErrorObject<'static>;
 
@@ -85,6 +90,39 @@ impl<'a> ErrorObject<'a> {
             message: StdCow::Borrowed(message),
             data: data.map(StdCow::Borrowed),
         }
+    }
+
+    /// Serializes a complete JSON-RPC error using the active codec.
+    #[doc(hidden)]
+    pub fn encode_response(self, id: Id<'_>) -> String {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        if let Ok(data) = self.data().map(request_codec::borrow_raw).transpose() {
+            #[derive(Serialize)]
+            struct WireError<'a> {
+                code: ErrorCode,
+                message: &'a str,
+                #[serde(skip_serializing_if = "Option::is_none")]
+                data: Option<sonic_rs::LazyValue<'a>>,
+            }
+
+            #[derive(Serialize)]
+            struct WireResponse<'a> {
+                jsonrpc: TwoPointZero,
+                id: Id<'a>,
+                error: WireError<'a>,
+            }
+
+            return request_codec::to_string(&WireResponse {
+                jsonrpc: TwoPointZero,
+                id,
+                error: WireError { code: self.code, message: self.message(), data },
+            })
+            .expect("JSON serialization infallible; qed")
+        }
+
+        // Preserve legacy fragments even if the Sonic parser cannot represent them.
+        let response = Response::new(ResponsePayload::<()>::error_borrowed(self), id);
+        serde_json::to_string(&response).expect("JSON serialization infallible; qed")
     }
 
     /// Take ownership of the parameters within, if we haven't already.
@@ -322,7 +360,17 @@ pub fn reject_too_big_response(limit: usize) -> ErrorObjectOwned {
 
 #[cfg(test)]
 mod tests {
-    use super::{ErrorCode, ErrorObject};
+    use super::{ErrorCode, ErrorObject, RawValue};
+
+    #[test]
+    fn error_response_keeps_raw_data_verbatim() {
+        let raw = RawValue::from_string(r#"{"n":1e+03, "escaped":"\u0061"}"#.to_owned()).unwrap();
+        let error = ErrorObject::borrowed(-32603, "failed", Some(&raw));
+        assert_eq!(
+            error.encode_response(crate::Id::Number(7)),
+            r#"{"jsonrpc":"2.0","id":7,"error":{"code":-32603,"message":"failed","data":{"n":1e+03, "escaped":"\u0061"}}}"#,
+        );
+    }
 
     #[test]
     fn deserialize_works() {

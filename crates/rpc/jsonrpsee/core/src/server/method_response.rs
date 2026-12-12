@@ -276,14 +276,7 @@ impl MethodResponse {
     pub fn error<'a>(id: Id, err: impl Into<ErrorObject<'a>>) -> Self {
         let err: ErrorObject = err.into();
         let err_code = err.code();
-        let has_raw_data = err.data().is_some();
-        let response = Response::new(ResponsePayload::<()>::error_borrowed(err), id);
-        // Error data can contain a serde_json RawValue, which must stay verbatim on the wire.
-        let json = if has_raw_data {
-            serde_json::to_string(&response).expect("JSON serialization infallible; qed")
-        } else {
-            request_codec::to_string(&response).expect("JSON serialization infallible; qed")
-        };
+        let json = err.encode_response(id);
         Self {
             json,
             success_or_error: MethodResponseResult::Failed(err_code),

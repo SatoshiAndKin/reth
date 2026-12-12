@@ -104,13 +104,7 @@ impl<'a> Params<'a> {
     /// useful when the RPC request has optional parameters at the tail that may or may not be
     /// present.
     pub fn sequence(&self) -> ParamsSequence<'_> {
-        let json = match self.0.as_ref() {
-            // It's assumed that params is `[a,b,c]`, if empty regard as no params.
-            Some(json) if json == "[]" => "",
-            Some(json) => json,
-            None => "",
-        };
-        ParamsSequence(json)
+        ParamsSequence::new(self.as_str().unwrap_or_default())
     }
 
     /// Decode the positional parameters in a single pass.
@@ -194,14 +188,39 @@ impl<'a> Params<'a> {
 /// different types.
 ///
 /// Regards empty array `[]` as no parameters provided.
-#[derive(Debug, Copy, Clone)]
-pub struct ParamsSequence<'a>(&'a str);
+///
+/// With Sonic enabled this cursor owns a decoder and cannot be copied or cloned.
+#[derive(Debug)]
+#[cfg_attr(
+    not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))),
+    derive(Copy, Clone)
+)]
+pub struct ParamsSequence<'a>(
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    request_codec::Sequence<'a>,
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    &'a str,
+);
 
 impl<'a> ParamsSequence<'a> {
-    fn next_inner<T>(&mut self) -> Option<Result<T, ErrorObjectOwned>>
-    where
-        T: Deserialize<'a>,
-    {
+    fn new(json: &'a str) -> Self {
+        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+        return Self(request_codec::Sequence::new(json));
+
+        #[cfg(not(all(
+            feature = "sonic-rs",
+            any(target_arch = "aarch64", target_arch = "x86_64")
+        )))]
+        Self(if json == "[]" { "" } else { json })
+    }
+
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    fn next_inner<T: Deserialize<'a>>(&mut self) -> Option<Result<T, ErrorObjectOwned>> {
+        self.0.next()
+    }
+
+    #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
+    fn next_inner<T: Deserialize<'a>>(&mut self) -> Option<Result<T, ErrorObjectOwned>> {
         let mut json = self.0;
         match json.chars().next()? {
             ']' => {
@@ -217,7 +236,6 @@ impl<'a> ParamsSequence<'a> {
         match iter.next()? {
             Ok(value) => {
                 self.0 = json[iter.byte_offset()..].trim_start();
-
                 Some(Ok(value))
             }
             Err(e) => {
@@ -324,7 +342,7 @@ impl<'de> PositionalParams<'_, 'de> {
     }
 }
 
-fn unexpected_param_delimiter(found: char) -> ErrorObjectOwned {
+pub(crate) fn unexpected_param_delimiter(found: char) -> ErrorObjectOwned {
     invalid_params(format!("Invalid params. Expected one of '[', ']' or ',' but found {found:?}"))
 }
 
@@ -540,7 +558,7 @@ impl<'de: 'a, 'a> Deserialize<'de> for Id<'a> {
 /// Maximum message length of an invalid-params error, which can quote request input.
 const MAX_INVALID_PARAMS_MESSAGE: usize = 1024;
 
-fn invalid_params(e: impl ToString) -> ErrorObjectOwned {
+pub(crate) fn invalid_params(e: impl ToString) -> ErrorObjectOwned {
     let mut message = e.to_string();
     message.truncate(message.floor_char_boundary(MAX_INVALID_PARAMS_MESSAGE));
     ErrorObject::owned(ErrorCode::InvalidParams.code(), message, None::<()>)
@@ -779,6 +797,17 @@ mod test {
         let dsr: SubscriptionPayload<JsonValue> = serde_json::from_str(ser).unwrap();
         assert_eq!(dsr.subscription, SubscriptionId::Str("9".into()));
         assert_eq!(dsr.result, serde_json::json!("offside"));
+    }
+
+    #[test]
+    fn manual_sequence_reads_once_and_stops_after_a_type_error() {
+        let params = Params::new(Some(r#"[ "a,b]", {"nested":[1,2]}, "wrong", 4 ]"#));
+        let mut sequence = params.sequence();
+
+        assert_eq!(sequence.next::<&str>().unwrap(), "a,b]");
+        assert_eq!(sequence.next::<JsonValue>().unwrap(), serde_json::json!({"nested":[1,2]}));
+        assert_eq!(sequence.next::<u64>().unwrap_err().code(), ErrorCode::InvalidParams.code());
+        assert_eq!(sequence.optional_next::<u64>().unwrap(), None);
     }
 
     #[test]
