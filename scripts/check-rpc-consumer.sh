@@ -30,4 +30,5 @@ pub use reth_rpc_layer::{secret_to_bearer_header, JwtAuthValidator};
 RUST
 
 cargo check --manifest-path "$workspace/Cargo.toml" --target-dir "$target" "$@"
-cargo check --manifest-path "$workspace/Cargo.toml" --target-dir "$target" --locked --features sonic-rs "$@"
+# Let Cargo resolve the Sonic-only edges in this separate workspace.
+cargo check --manifest-path "$workspace/Cargo.toml" --target-dir "$target" --features sonic-rs "$@"
