@@ -3,7 +3,9 @@
 use alloy_primitives::{map::AddressMap, Address, U256};
 use futures::TryStreamExt;
 use jsonrpsee::{
-    core::SubscriptionResult, proc_macros::rpc, PendingSubscriptionSink, SubscriptionMessage,
+    core::{to_json_raw_value, SubscriptionResult},
+    proc_macros::rpc,
+    PendingSubscriptionSink, SubscriptionMessage,
 };
 use reth_ethereum::{
     exex::{ExExContext, ExExEvent, ExExNotification},
@@ -86,9 +88,7 @@ impl StorageWatcherApiServer for StorageWatcherRpc {
                     diff = rx.recv() => diff,
                 };
                 let Some(diff) = diff else { break };
-                let msg = SubscriptionMessage::from(
-                    serde_json::value::to_raw_value(&diff).expect("serialize"),
-                );
+                let msg = SubscriptionMessage::from(to_json_raw_value(&diff).expect("serialize"));
                 if sink.send(msg).await.is_err() {
                     break;
                 }

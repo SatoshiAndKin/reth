@@ -176,8 +176,7 @@ dependencies = [
 [[package]]
 name = "alloy-contract"
 version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0c7e4d3ccaa49e8ddb6506284863dfc5451b8c4e4a973c7b0872bcf34a62a26e"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
  "alloy-consensus",
  "alloy-dyn-abi",
@@ -185,13 +184,12 @@ dependencies = [
  "alloy-network",
  "alloy-network-primitives",
  "alloy-primitives",
- "alloy-provider 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "alloy-provider",
  "alloy-rpc-types-eth",
  "alloy-sol-types",
- "alloy-transport 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "alloy-transport",
  "futures",
  "futures-util",
- "serde_json",
  "thiserror 2.0.21",
  "tokio",
  "tracing",
@@ -390,7 +388,7 @@ dependencies = [
 [[package]]
 name = "alloy-json-rpc"
 version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
@@ -498,60 +496,23 @@ dependencies = [
 [[package]]
 name = "alloy-provider"
 version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f3a5625db66c419e00870f1e439f6fb76ad5204e068bbf5b8b4b74945e53cf38"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
  "alloy-chains",
  "alloy-consensus",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "alloy-network",
- "alloy-network-primitives",
- "alloy-primitives",
- "alloy-rpc-client 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "alloy-rpc-types-eth",
- "alloy-signer",
- "alloy-sol-types",
- "alloy-transport 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "async-stream",
- "async-trait",
- "auto_impl",
- "dashmap",
- "either",
- "futures",
- "futures-utils-wasm",
- "http",
- "lru",
- "parking_lot",
- "pin-project",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tracing",
- "wasmtimer",
-]
-
-[[package]]
-name = "alloy-provider"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
-dependencies = [
- "alloy-chains",
- "alloy-consensus",
- "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-network",
  "alloy-network-primitives",
  "alloy-primitives",
  "alloy-pubsub",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types-debug",
  "alloy-rpc-types-eth",
  "alloy-rpc-types-trace",
  "alloy-signer",
  "alloy-sol-types",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "alloy-transport-http",
  "alloy-transport-ipc",
  "alloy-transport-ws",
@@ -578,11 +539,11 @@ dependencies = [
 [[package]]
 name = "alloy-pubsub"
 version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-primitives",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "auto_impl",
  "bimap",
  "futures",
@@ -620,32 +581,12 @@ dependencies = [
 [[package]]
 name = "alloy-rpc-client"
 version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8778ae4252b5316e633f48cd7b3823ffe67f15bf5df785e0dff34ba80580f515"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
- "alloy-json-rpc 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "alloy-primitives",
- "alloy-transport 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "futures",
- "pin-project",
- "serde",
- "serde_json",
- "tokio",
- "tokio-stream",
- "tower",
- "tracing",
- "wasmtimer",
-]
-
-[[package]]
-name = "alloy-rpc-client"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
-dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-primitives",
  "alloy-pubsub",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "alloy-transport-http",
  "alloy-transport-ipc",
  "alloy-transport-ws",
@@ -951,33 +892,9 @@ dependencies = [
 [[package]]
 name = "alloy-transport"
 version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "85bffa80728de237e68cffcaf6d2d4505221741670af6585029fc85af191e4bd"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
- "alloy-json-rpc 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
- "auto_impl",
- "base64 0.22.1",
- "derive_more",
- "futures",
- "futures-utils-wasm",
- "parking_lot",
- "percent-encoding",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tokio",
- "tower",
- "tracing",
- "url",
- "wasmtimer",
-]
-
-[[package]]
-name = "alloy-transport"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
-dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "auto_impl",
  "base64 0.22.1",
  "derive_more",
@@ -997,10 +914,10 @@ dependencies = [
 [[package]]
 name = "alloy-transport-http"
 version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-transport",
  "itertools 0.13.0",
  "reqwest",
  "tower",
@@ -1011,11 +928,11 @@ dependencies = [
 [[package]]
 name = "alloy-transport-ipc"
 version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-pubsub",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "bytes",
  "futures",
  "interprocess",
@@ -1030,10 +947,10 @@ dependencies = [
 [[package]]
 name = "alloy-transport-ws"
 version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99#3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99"
+source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
 dependencies = [
  "alloy-pubsub",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "futures",
  "http",
  "rustls",
@@ -4351,12 +4268,11 @@ name = "example-node-custom-rpc"
 version = "0.0.0"
 dependencies = [
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
+ "alloy-rpc-client",
  "clap",
  "jsonrpsee",
  "reth-ethereum",
- "serde_json",
  "tokio",
 ]
 
@@ -4416,7 +4332,6 @@ dependencies = [
  "jsonrpsee",
  "reth-ethereum",
  "serde",
- "serde_json",
  "tokio",
  "tracing",
 ]
@@ -8126,7 +8041,7 @@ version = "2.12.1"
 dependencies = [
  "alloy-node-bindings",
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
  "alloy-rpc-types",
  "alloy-rpc-types-eth",
  "aquamarine",
@@ -8527,11 +8442,11 @@ version = "2.12.1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
  "alloy-rpc-types-engine",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "auto_impl",
  "derive_more",
  "eyre",
@@ -8796,9 +8711,9 @@ dependencies = [
  "alloy-genesis",
  "alloy-network",
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
  "alloy-rlp",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
  "alloy-signer",
@@ -9555,7 +9470,7 @@ dependencies = [
  "alloy-eips",
  "alloy-primitives",
  "alloy-rlp",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types-debug",
  "evm2",
  "eyre",
@@ -9869,7 +9784,7 @@ dependencies = [
  "alloy-eips",
  "alloy-network",
  "alloy-primitives",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types",
  "alloy-rpc-types-engine",
  "aquamarine",
@@ -9999,9 +9914,9 @@ dependencies = [
  "alloy-genesis",
  "alloy-network",
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
  "alloy-rlp",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types-beacon",
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
@@ -10394,7 +10309,7 @@ dependencies = [
  "alloy-network",
  "alloy-primitives",
  "alloy-rlp",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types",
  "alloy-rpc-types-admin",
  "alloy-rpc-types-beacon",
@@ -10468,7 +10383,7 @@ version = "2.12.1"
 dependencies = [
  "alloy-eips",
  "alloy-genesis",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-primitives",
  "alloy-rpc-types",
  "alloy-rpc-types-admin",
@@ -10497,16 +10412,16 @@ name = "reth-rpc-builder"
 version = "2.12.1"
 dependencies = [
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-network",
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
+ "alloy-rpc-client",
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
  "alloy-rpc-types-mev",
  "alloy-rpc-types-trace",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "clap",
  "dyn-clone",
  "http",
@@ -10562,7 +10477,7 @@ name = "reth-rpc-convert"
 version = "2.12.1"
 dependencies = [
  "alloy-consensus",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-network",
  "alloy-primitives",
  "alloy-rpc-types-eth",
@@ -10637,7 +10552,7 @@ dependencies = [
  "alloy-dyn-abi",
  "alloy-eip7928",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-network",
  "alloy-primitives",
  "alloy-rlp",
@@ -10684,11 +10599,11 @@ dependencies = [
  "alloy-eips",
  "alloy-network",
  "alloy-primitives",
- "alloy-rpc-client 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-rpc-client",
  "alloy-rpc-types-eth",
  "alloy-serde",
  "alloy-sol-types",
- "alloy-transport 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-transport",
  "derive_more",
  "evm2",
  "evm2-inspectors",
@@ -10731,7 +10646,7 @@ dependencies = [
 name = "reth-rpc-layer"
 version = "2.12.1"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
  "alloy-rpc-types-engine",
  "brotli",
  "bytes",
@@ -11055,7 +10970,7 @@ dependencies = [
  "alloy-eips",
  "alloy-network",
  "alloy-primitives",
- "alloy-provider 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99)",
+ "alloy-provider",
  "alloy-rpc-types",
  "alloy-rpc-types-eth",
  "dashmap",
