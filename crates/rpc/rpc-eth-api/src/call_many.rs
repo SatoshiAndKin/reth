@@ -137,9 +137,8 @@ mod tests {
     fn rejects_malformed_input() {
         let err = parse::<Vec<Bundle<TransactionRequest>>>(r#"{"transactions":[]}"#).unwrap_err();
         assert_eq!(err.code(), -32602);
-        assert_eq!(
-            err.message(),
-            "invalid type: map, expected an array of bundles at line 1 column 0"
-        );
+        // The codecs report different columns when an argument has the wrong JSON shape.
+        let (reason, _) = err.message().split_once(" at line ").unwrap();
+        assert_eq!(reason, "invalid type: map, expected an array of bundles");
     }
 }
