@@ -25,7 +25,7 @@ tower-http = { workspace = true, features = ["compression-br", "compression-defl
 tracing.workspace = true
 
 [features]
-sonic-rs = ["dep:jsonwebtoken"]
+sonic-rs = ["alloy-json-rpc/sonic-rs", "dep:jsonwebtoken"]
 
 [dev-dependencies]
 bytes.workspace = true

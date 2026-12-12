@@ -470,11 +470,11 @@ alloy-consensus = { version = "2.7.0", default-features = false }
 alloy-contract = { version = "2.7.0", default-features = false }
 alloy-eips = { version = "2.7.0", default-features = false }
 alloy-genesis = { version = "2.7.0", default-features = false }
-alloy-json-rpc = { version = "2.7.0", default-features = false }
+alloy-json-rpc = { git = "https://github.com/SatoshiAndKin/alloy.git", rev = "3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99", default-features = false }
 alloy-network = { version = "2.7.0", default-features = false }
 alloy-node-bindings = "2.7.0"
-alloy-provider = { version = "2.7.0", features = ["reqwest", "debug-api"], default-features = false }
-alloy-rpc-client = { version = "2.7.0", default-features = false }
+alloy-provider = { git = "https://github.com/SatoshiAndKin/alloy.git", rev = "3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99", features = ["reqwest", "debug-api"], default-features = false }
+alloy-rpc-client = { git = "https://github.com/SatoshiAndKin/alloy.git", rev = "3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99", default-features = false }
 alloy-rpc-types = { version = "2.7.0", features = ["eth"], default-features = false }
 alloy-rpc-types-admin = { version = "2.7.0", default-features = false }
 alloy-rpc-types-anvil = { version = "2.7.0", default-features = false }
@@ -488,7 +488,7 @@ alloy-rpc-types-txpool = { version = "2.7.0", default-features = false }
 alloy-serde = { version = "2.7.0", default-features = false }
 alloy-signer = { version = "2.7.0", default-features = false }
 alloy-signer-local = { version = "2.7.0", default-features = false }
-alloy-transport = { version = "2.7.0" }
+alloy-transport = { git = "https://github.com/SatoshiAndKin/alloy.git", rev = "3ed9eeb05050ac1a9ddbfcca07bebc7e8a8a0d99" }
 
 # misc
 derive-where = { version = "1.6", default-features = false }
