@@ -7,7 +7,7 @@ use serde::{
     de::{DeserializeSeed, SeqAccess},
     Deserialize, Serialize,
 };
-use sonic_rs::{LazyValue, Read};
+use sonic_rs::{parser::Parser, LazyValue, Read};
 use std::{borrow::Cow, fmt};
 
 use crate::{
@@ -16,6 +16,8 @@ use crate::{
 };
 
 pub use sonic_rs::{from_str, Deserializer, Error};
+
+pub(super) mod compat;
 
 /// Decodes a complete request and validates UTF-8 before borrowing any raw fields.
 pub fn from_slice<'a, T: Deserialize<'a>>(data: &'a [u8]) -> Result<T, Error> {
@@ -31,10 +33,66 @@ pub(crate) fn decode_error_message(error: Error) -> String {
     message
 }
 
+/// Tracks how many elements the typed decoder read. On error, locate the failing argument so its
+/// line and column remain relative to that argument.
+pub(crate) struct SequencePosition<'a> {
+    input: &'a str,
+    read: usize,
+}
+
+impl<'a> SequencePosition<'a> {
+    pub(crate) const fn new(input: &'a str) -> Self {
+        Self { input, read: 0 }
+    }
+
+    #[inline]
+    pub(crate) fn finish<T>(
+        &mut self,
+        result: Result<Option<T>, Error>,
+    ) -> Result<Option<T>, ErrorObjectOwned> {
+        match result {
+            Ok(value) => {
+                self.read += usize::from(value.is_some());
+                Ok(value)
+            }
+            Err(error) => Err(self.invalid_argument(error)),
+        }
+    }
+
+    #[cold]
+    fn invalid_argument(&self, error: Error) -> ErrorObjectOwned {
+        let (line, column) = (error.line(), error.column());
+        let mut message = decode_error_message(error);
+        if line != 0 && self.read != 0 {
+            let mut parser = Parser::new(Read::from(self.input));
+            for _ in 0..self.read {
+                if parser.skip_one(true).is_err() || parser.skip_space() != Some(b',') {
+                    return invalid_params(message)
+                }
+            }
+            let prefix = &self.input[..parser.offset()];
+            let (line_count, line_prefix) = prefix.bytes().fold((0, 0), |(lines, width), byte| {
+                if byte == b'\n' {
+                    (lines + 1, 0)
+                } else {
+                    (lines, width + 1)
+                }
+            });
+            let argument_line = line.saturating_sub(line_count);
+            let argument_column =
+                if argument_line == 1 { column.saturating_sub(line_prefix) } else { column };
+            if let Some(text) = message.strip_suffix(&format!(" at line {line} column {column}")) {
+                message = format!("{text} at line {argument_line} column {argument_column}");
+            }
+        }
+        invalid_params(message)
+    }
+}
+
 pub(crate) struct Sequence<'a> {
     decoder: Option<Deserializer<Read<'a>>>,
     invalid_delimiter: Option<char>,
-    started: bool,
+    position: SequencePosition<'a>,
 }
 
 impl<'a> Sequence<'a> {
@@ -44,7 +102,11 @@ impl<'a> Sequence<'a> {
             Some(']') | None => (None, None),
             Some(found) => (None, Some(found)),
         };
-        Self { decoder, invalid_delimiter, started: false }
+        Self {
+            decoder,
+            invalid_delimiter,
+            position: SequencePosition::new(input.get(1..).unwrap_or_default()),
+        }
     }
 
     pub(crate) fn next<T: Deserialize<'a>>(&mut self) -> Option<Result<T, ErrorObjectOwned>> {
@@ -54,13 +116,12 @@ impl<'a> Sequence<'a> {
         let mut access = sonic_rs::SeqAccess::new(self.decoder.as_mut()?);
         // A new SeqAccess expects the first element. Mark that element as read without
         // moving the decoder, so it consumes the comma before the next typed value.
-        let value = if self.started {
+        let value = if self.position.read != 0 {
             access.next_element_seed(ResumeSequence).and_then(|_| access.next_element())
         } else {
-            self.started = true;
             access.next_element()
         };
-        match value {
+        match self.position.finish(value) {
             Ok(Some(value)) => Some(Ok(value)),
             Ok(None) => {
                 self.decoder = None;
@@ -68,7 +129,7 @@ impl<'a> Sequence<'a> {
             }
             Err(error) => {
                 self.decoder = None;
-                Some(Err(invalid_params(decode_error_message(error))))
+                Some(Err(error))
             }
         }
     }
@@ -76,7 +137,7 @@ impl<'a> Sequence<'a> {
 
 impl fmt::Debug for Sequence<'_> {
     fn fmt(&self, f: &mut fmt::Formatter<'_>) -> fmt::Result {
-        f.debug_struct("Sequence").field("started", &self.started).finish_non_exhaustive()
+        f.debug_struct("Sequence").field("read", &self.position.read).finish_non_exhaustive()
     }
 }
 

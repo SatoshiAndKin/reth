@@ -70,11 +70,9 @@ pub mod __reexports {
     pub use super::proc_macros_support::*;
 }
 
+pub use jsonrpsee_types::request_codec::to_json_raw_value;
 pub use serde::{de::DeserializeOwned, Serialize};
-pub use serde_json::{
-    value::{to_raw_value as to_json_raw_value, RawValue as JsonRawValue},
-    Value as JsonValue,
-};
+pub use serde_json::{value::RawValue as JsonRawValue, Value as JsonValue};
 
 /// Ten megabytes.
 pub const TEN_MB_SIZE_BYTES: u32 = 10 * 1024 * 1024;

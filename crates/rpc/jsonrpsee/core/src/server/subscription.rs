@@ -28,7 +28,7 @@
 
 use super::{helpers::MethodSink, MethodResponse, ResponsePayload};
 use crate::{
-    error::{InnerSubscriptionErr, SubscriptionError},
+    error::SubscriptionError,
     server::{
         error::{DisconnectError, PendingSubscriptionAcceptError, SendTimeoutError, TrySendError},
         rpc_module::ConnectionId,
@@ -149,7 +149,7 @@ impl SubscriptionMessage {
         subscription: SubscriptionId,
         result: &impl Serialize,
     ) -> Result<Self, serde_json::Error> {
-        let json = serde_json::to_string(&SubscriptionResponse::new(
+        let json = request_codec::to_compatible_string(&SubscriptionResponse::new(
             method.into(),
             SubscriptionPayload { subscription, result },
         ))?;
@@ -194,7 +194,7 @@ impl SharedResult {
     ///
     /// Fails if `result` couldn't be serialized.
     pub fn new(result: &impl Serialize) -> Result<Self, serde_json::Error> {
-        Ok(Self(serde_json::to_string(result)?.into()))
+        Ok(Self(request_codec::to_compatible_string(result)?.into()))
     }
 
     /// Serializes a typed RPC result once using the active RPC codec.
@@ -586,25 +586,11 @@ pub(crate) fn sub_err_to_json(
     sub_id: SubscriptionId,
     method: &str,
 ) -> String {
-    fn encode(method: &str, sub_id: SubscriptionId<'_>, error: impl Serialize) -> String {
-        request_codec::to_string(&jsonrpsee_types::response::SubscriptionError::new(
-            method.into(),
-            SubscriptionPayloadError { subscription: sub_id, error },
-        ))
-        .expect("Serialize infallible; qed")
-    }
-
-    match &error.0 {
-        InnerSubscriptionErr::String(message) => encode(method, sub_id, message),
-        InnerSubscriptionErr::Json(raw) => match request_codec::borrow_raw(raw) {
-            Ok(json) => encode(method, sub_id, json),
-            Err(_) => serde_json::to_string(&jsonrpsee_types::response::SubscriptionError::new(
-                method.into(),
-                SubscriptionPayloadError { subscription: sub_id, error },
-            ))
-            .expect("Serialize infallible; qed"),
-        },
-    }
+    request_codec::to_compatible_string(&jsonrpsee_types::response::SubscriptionError::new(
+        method.into(),
+        SubscriptionPayloadError { subscription: sub_id, error },
+    ))
+    .expect("Serialize infallible; qed")
 }
 
 #[cfg(test)]

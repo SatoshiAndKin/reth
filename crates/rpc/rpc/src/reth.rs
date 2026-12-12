@@ -233,7 +233,7 @@ where
         let outcome = Self::block_execution_outcome(self, block_id, count).await?;
         match outcome {
             Some(outcome) => {
-                let raw = serde_json::value::to_raw_value(&outcome).map_err(|e| {
+                let raw = jsonrpsee::core::to_json_raw_value(&outcome).map_err(|e| {
                     EthApiError::Internal(reth_errors::RethError::msg(e.to_string()))
                 })?;
                 Ok(Some(raw))

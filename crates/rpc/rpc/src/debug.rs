@@ -21,7 +21,8 @@ use evm2_inspectors::tracing::{
 };
 use futures::Stream;
 use jsonrpsee::{
-    core::RpcResult, PendingSubscriptionSink, ResponseSink, ResponseStream, SubscriptionMessage,
+    core::RpcResult, types::request_codec::BoundedWriter, PendingSubscriptionSink, ResponseSink,
+    ResponseStream, SubscriptionMessage,
 };
 use parking_lot::RwLock;
 use reth_chainspec::{chain_config, ChainSpecProvider, EthereumHardforks};
@@ -61,7 +62,12 @@ use reth_trie_common::{
 };
 use serde::{Deserialize, Serialize};
 use serde_json::value::RawValue;
-use std::{collections::VecDeque, io, sync::Arc, time::Duration};
+use std::{
+    collections::VecDeque,
+    io::{self, Write},
+    sync::Arc,
+    time::Duration,
+};
 use tokio::sync::{AcquireError, OwnedSemaphorePermit};
 use tokio_stream::StreamExt;
 
@@ -1191,25 +1197,27 @@ fn send_trace(
 ) -> Result<(), serde_json::Error> {
     /// The struct logs are the last field of the frame, and the hex `txHash` that may follow it
     /// can't contain this.
-    const EMPTY_LOGS: &[u8] = br#""structLogs":[]"#;
+    const EMPTY_LOGS: &[u8] = br#""structLogs":null"#;
 
     let TraceResult::Success { result: DebugTrace::RawDefault(mut frame), tx_hash } = result else {
         return sink.send_json(prefix, &result)
     };
-    let logs = std::mem::replace(&mut frame.struct_logs, RawValue::from_string("[]".to_owned())?);
-    let mut head = prefix.to_vec();
-    serde_json::to_writer(
-        &mut head,
-        &TraceResult::<_, String>::Success { result: DebugTrace::RawDefault(frame), tx_hash },
-    )?;
+    let logs = std::mem::replace(&mut frame.struct_logs, RawValue::NULL.to_owned());
+    let mut writer = BoundedWriter::new(usize::MAX, prefix.len());
+    (&mut writer).write_all(prefix).map_err(serde_json::Error::io)?;
+    writer.write_json(&TraceResult::<_, String>::Success {
+        result: DebugTrace::RawDefault(frame),
+        tx_hash,
+    })?;
+    let head = writer.into_bytes();
     let Some(at) = head.windows(EMPTY_LOGS.len()).rposition(|field| field == EMPTY_LOGS) else {
         return Err(serde_json::Error::io(io::Error::other("struct logs not found in the trace")))
     };
-    // The struct logs replace the empty list at the end of the field.
+    // The struct logs replace the null placeholder at the end of the field.
     let end = at + EMPTY_LOGS.len();
     let mut head = bytes::Bytes::from(head);
     let tail = head.split_off(end);
-    head.truncate(end - b"[]".len());
+    head.truncate(end - b"null".len());
     let logs = bytes::Bytes::from(Box::<str>::from(logs).into_boxed_bytes());
     [head, logs, tail].into_iter().try_for_each(|part| {
         sink.send(part).map_err(|_| serde_json::Error::io(io::ErrorKind::BrokenPipe.into()))

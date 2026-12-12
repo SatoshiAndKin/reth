@@ -31,10 +31,7 @@ use serde_json::value::RawValue;
 use std::borrow::{Borrow, Cow as StdCow};
 use thiserror::Error;
 
-use crate::{Id, Response, ResponsePayload};
-
-#[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-use crate::{request_codec, TwoPointZero};
+use crate::{request_codec, Id, Response, ResponsePayload};
 
 /// Owned variant of [`ErrorObject`].
 pub type ErrorObjectOwned = ErrorObject<'static>;
@@ -75,7 +72,7 @@ impl<'a> ErrorObject<'a> {
         message: impl Into<String>,
         data: Option<S>,
     ) -> ErrorObject<'static> {
-        let data = data.and_then(|d| serde_json::value::to_raw_value(&d).ok());
+        let data = data.and_then(|d| request_codec::to_json_raw_value(&d).ok());
         ErrorObject {
             code: code.into(),
             message: message.into().into(),
@@ -95,34 +92,8 @@ impl<'a> ErrorObject<'a> {
     /// Serializes a complete JSON-RPC error using the active codec.
     #[doc(hidden)]
     pub fn encode_response(self, id: Id<'_>) -> String {
-        #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-        if let Ok(data) = self.data().map(request_codec::borrow_raw).transpose() {
-            #[derive(Serialize)]
-            struct WireError<'a> {
-                code: ErrorCode,
-                message: &'a str,
-                #[serde(skip_serializing_if = "Option::is_none")]
-                data: Option<sonic_rs::LazyValue<'a>>,
-            }
-
-            #[derive(Serialize)]
-            struct WireResponse<'a> {
-                jsonrpc: TwoPointZero,
-                id: Id<'a>,
-                error: WireError<'a>,
-            }
-
-            return request_codec::to_string(&WireResponse {
-                jsonrpc: TwoPointZero,
-                id,
-                error: WireError { code: self.code, message: self.message(), data },
-            })
-            .expect("JSON serialization infallible; qed")
-        }
-
-        // Preserve legacy fragments even if the Sonic parser cannot represent them.
         let response = Response::new(ResponsePayload::<()>::error_borrowed(self), id);
-        serde_json::to_string(&response).expect("JSON serialization infallible; qed")
+        request_codec::to_compatible_string(&response).expect("JSON serialization infallible; qed")
     }
 
     /// Take ownership of the parameters within, if we haven't already.

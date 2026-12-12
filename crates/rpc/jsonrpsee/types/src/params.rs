@@ -126,7 +126,10 @@ impl<'a> Params<'a> {
             };
             // SeqAccess expects the opening bracket to have been consumed.
             let mut deserializer = request_codec::Deserializer::from_str(rest);
-            decode(&mut PositionalParams(sonic_rs::SeqAccess::new(&mut deserializer)))
+            decode(&mut PositionalParams(
+                sonic_rs::SeqAccess::new(&mut deserializer),
+                request_codec::SequencePosition::new(rest),
+            ))
         }
 
         #[cfg(not(all(
@@ -305,6 +308,8 @@ impl<'a> ParamsSequence<'a> {
 pub struct PositionalParams<'a, 'de>(
     #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
     sonic_rs::SeqAccess<'a, Read<'de>>,
+    #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
+    request_codec::SequencePosition<'de>,
     #[cfg(not(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64"))))]
     &'a mut ParamsSequence<'de>,
 );
@@ -329,10 +334,7 @@ impl<'de> PositionalParams<'_, 'de> {
 
     fn next_inner<T: Deserialize<'de>>(&mut self) -> Result<Option<T>, ErrorObjectOwned> {
         #[cfg(all(feature = "sonic-rs", any(target_arch = "aarch64", target_arch = "x86_64")))]
-        return self
-            .0
-            .next_element()
-            .map_err(|error| invalid_params(request_codec::decode_error_message(error)));
+        return self.1.finish(self.0.next_element());
 
         #[cfg(not(all(
             feature = "sonic-rs",
@@ -797,6 +799,25 @@ mod test {
         let dsr: SubscriptionPayload<JsonValue> = serde_json::from_str(ser).unwrap();
         assert_eq!(dsr.subscription, SubscriptionId::Str("9".into()));
         assert_eq!(dsr.result, serde_json::json!("offside"));
+    }
+
+    #[test]
+    fn positional_errors_use_the_position_within_the_argument() {
+        for (input, argument) in [("[\n [\"ok\"], [0]]", " [0]"), ("[[\"ok\"],\n [0]]", "\n [0]")] {
+            let expected = serde_json::from_str::<Vec<String>>(argument).unwrap_err().to_string();
+            let params = Params::new(Some(input));
+            let generated = params
+                .parse_positional(|seq| {
+                    seq.next::<Vec<&str>>()?;
+                    seq.next::<Vec<String>>()
+                })
+                .unwrap_err();
+            assert_eq!(generated.message(), expected);
+
+            let mut manual = params.sequence();
+            assert_eq!(manual.next::<Vec<&str>>().unwrap(), vec!["ok"]);
+            assert_eq!(manual.next::<Vec<String>>().unwrap_err().message(), expected);
+        }
     }
 
     #[test]
