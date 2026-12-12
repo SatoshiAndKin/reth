@@ -5,6 +5,7 @@
 
 use serde::{
     de::{DeserializeSeed, SeqAccess},
+    ser::SerializeStruct,
     Deserialize, Serialize,
 };
 use sonic_rs::{parser::Parser, LazyValue, Read};
@@ -18,6 +19,9 @@ use crate::{
 pub use sonic_rs::{from_str, Deserializer, Error};
 
 pub(super) mod compat;
+
+// Sonic's LazyValue serializer uses this Serde struct tag to emit raw JSON.
+const RAW_VALUE_TOKEN: &str = "$sonic_rs::LazyValue";
 
 /// Decodes a complete request and validates UTF-8 before borrowing any raw fields.
 pub fn from_slice<'a, T: Deserialize<'a>>(data: &'a [u8]) -> Result<T, Error> {
@@ -224,9 +228,9 @@ impl Serialize for RawValue {
         &self,
         serializer: S,
     ) -> std::result::Result<S::Ok, S::Error> {
-        let raw: LazyValue<'_> =
-            sonic_rs::from_str(self.get()).map_err(serde::ser::Error::custom)?;
-        raw.serialize(serializer)
+        let mut raw = serializer.serialize_struct(RAW_VALUE_TOKEN, 1)?;
+        raw.serialize_field(RAW_VALUE_TOKEN, self.get())?;
+        raw.end()
     }
 }
 

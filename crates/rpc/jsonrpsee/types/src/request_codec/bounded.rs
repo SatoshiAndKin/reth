@@ -230,6 +230,23 @@ mod tests {
     }
 
     #[test]
+    fn bounded_raw_reply_preserves_bytes_and_enforces_the_limit() {
+        let json = format!(r#"{{"text":"{}", "count":1e+03}}"#, "x".repeat(64 * 1024));
+        let raw = crate::request_codec::RawValue::from_string(json.clone()).unwrap();
+        let reply = Some(raw);
+        let mut writer = BoundedWriter::new(json.len(), 0);
+        writer.write_json(&reply).unwrap();
+        assert_eq!(writer.into_bytes(), json.as_bytes());
+
+        let mut writer = BoundedWriter::new(json.len() - 1, 0);
+        assert_eq!(
+            writer.write_json(&reply).unwrap_err().io_error_kind(),
+            Some(io::ErrorKind::OutOfMemory),
+        );
+        assert!(writer.into_bytes().is_empty());
+    }
+
+    #[test]
     fn dynamic_value_embeds_raw_json_from_dependencies() {
         let raw = RawValue::from_string(r#"{"logs":[1,"two"]}"#.into()).unwrap();
         let value = to_value(vec![raw]).unwrap();

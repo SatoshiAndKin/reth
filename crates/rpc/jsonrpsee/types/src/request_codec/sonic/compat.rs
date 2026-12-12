@@ -1,6 +1,7 @@
 //! Bridges Serde's raw value and arbitrary-precision number representations to Sonic.
 //! Only the reserved struct names that serde_json itself recognizes select raw encoding.
 
+use super::RAW_VALUE_TOKEN;
 use serde::{
     ser::{
         SerializeMap, SerializeSeq, SerializeStruct, SerializeStructVariant, SerializeTuple,
@@ -144,7 +145,7 @@ impl<S: Serializer> Serializer for CompatSerializer<S> {
         len: usize,
     ) -> Result<Self::SerializeStruct, Self::Error> {
         let raw = match name {
-            "$serde_json::private::RawValue" => Some((name, "$sonic_rs::LazyValue")),
+            "$serde_json::private::RawValue" => Some((name, RAW_VALUE_TOKEN)),
             "$serde_json::private::Number" => Some((name, "$sonic_rs::private::JsonNumber")),
             _ => None,
         };
