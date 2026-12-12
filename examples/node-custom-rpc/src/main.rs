@@ -16,7 +16,7 @@
 
 use clap::Parser;
 use jsonrpsee::{
-    core::{RpcResult, SubscriptionResult},
+    core::{to_json_raw_value, RpcResult, SubscriptionResult},
     proc_macros::rpc,
     PendingSubscriptionSink, SubscriptionMessage,
 };
@@ -131,7 +131,7 @@ where
                 }
 
                 let msg = SubscriptionMessage::from(
-                    serde_json::value::to_raw_value(&pool.pool_size().total).expect("serialize"),
+                    to_json_raw_value(&pool.pool_size().total).expect("serialize"),
                 );
                 if sink.send(msg).await.is_err() {
                     break;
@@ -191,8 +191,7 @@ mod tests {
                         _ = sleep(Duration::from_millis(delay)) => {}
                     }
                     let message = SubscriptionMessage::from(
-                        serde_json::value::to_raw_value(&pool.pool_size().total)
-                            .expect("serialize usize"),
+                        to_json_raw_value(&pool.pool_size().total).expect("serialize usize"),
                     );
 
                     if sink.send(message).await.is_err() {

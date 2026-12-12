@@ -4273,7 +4273,6 @@ dependencies = [
  "clap",
  "jsonrpsee",
  "reth-ethereum",
- "serde_json",
  "tokio",
 ]
 
