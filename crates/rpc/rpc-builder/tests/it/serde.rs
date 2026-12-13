@@ -7,7 +7,7 @@ use jsonrpsee::types::error::INVALID_PARAMS_CODE;
 use reth_rpc_server_types::RethRpcModule;
 
 #[tokio::test(flavor = "multi_thread")]
-async fn test_eth_balance_raw_params() {
+async fn test_eth_balance_serde() {
     let handle = launch_http(vec![RethRpcModule::Eth]).await;
     let client = handle.http_client().unwrap();
 
