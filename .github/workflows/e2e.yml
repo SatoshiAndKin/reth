@@ -5,9 +5,6 @@ name: e2e
 on:
   pull_request:
   merge_group:
-  push:
-    branches: [main]
-
 env:
   CARGO_TERM_COLOR: always
   SEED: rustethereumethereumrust
