@@ -80,6 +80,12 @@ jobs:
             --workspace --exclude ef-tests \
             -E "kind(test) and not binary(e2e_testsuite)"
 
+      - name: Test raw RPC parameters with Sonic
+        run: |
+          cargo nextest run --locked -p reth-rpc-builder \
+            --features sonic-rs --test it \
+            -E 'test(/^serde::/) | test(=ws::test_eth_subscribe_invalid_params_rejected)'
+
   integration-success:
     name: integration success
     runs-on: ubuntu-latest
