@@ -850,9 +850,8 @@ where
         let state_root = root_outcome.state_root;
         let trie_output = root_outcome.trie_updates;
 
-        // A fallback path recomputed the hashed post state. Replace the streaming-derived one
-        // and re-run hashed-state validation against it, since a failed state-root task may
-        // have produced an inconsistent byproduct.
+        // If state-root computation refreshed the hashed post state, use it for validation
+        // and persistence, including any storage deletions materialized from the parent state.
         if let Some(refreshed) = root_outcome.hashed_state {
             hashed_state = LazyHandle::ready(refreshed);
             hashed_state_validate_result = debug_span!(
