@@ -5,6 +5,8 @@ on:
     - '.github/**'
   merge_group:
   push:
+    branches-ignore: ["main"]
+    tags: ["**"]
     paths:
     - '.github/**'
 
