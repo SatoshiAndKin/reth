@@ -110,7 +110,9 @@ jobs:
   run:
     name: ${{ matrix.mode }} / ${{ matrix.fixtures }}
     needs: [build, prepare]
-    runs-on: ${{ github.repository == 'paradigmxyz/reth' && 'depot-ubuntu-latest-8' || 'ubuntu-latest' }}
+    runs-on: >-
+      ${{ github.repository == 'paradigmxyz/reth' && 'depot-ubuntu-latest-8' ||
+          github.repository == 'SatoshiAndKin/reth' && 'reth-ubuntu-8cpu' || 'ubuntu-latest' }}
     timeout-minutes: 45
     permissions:
       contents: read
@@ -139,6 +141,7 @@ jobs:
           FIXTURES: ${{ matrix.fixtures }}
           TMPDIR: /dev/shm/reth-fixtures
         run: |
+          echo "Available CPUs: $(nproc)"
           mkdir -p "$TMPDIR" fixtures
           tar --zstd -xf "$FIXTURES.tar.zst" -C fixtures
           chmod +x ef-test-runner

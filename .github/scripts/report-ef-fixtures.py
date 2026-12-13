@@ -58,9 +58,6 @@ def report(mode, status, results, expected):
         name.removesuffix("-reth").replace("-blockchain_test_engine_x", "-" + fixture_format, 1)
         for name in flatten(expected[suite])
     }
-    if mode in ("enginetest", "enginetest-sequential"):
-        allowed.update(flatten(expected.get("ef-test-runner/enginetest", [])))
-
     if not isinstance(results, list) or not results:
         sys.exit("No fixture verdicts were reported.")
     if any(type(row["pass"]) is not bool for row in results):

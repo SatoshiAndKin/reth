@@ -171,14 +171,6 @@ eels/consume-wirex:
   - tests/spurious_dragon/eip155_simple_replay_attack_protection/test_chain_id.py::test_legacy_chain_id_over_64_bits[fork_Shanghai-blockchain_test_engine_x_from_state_test-case_chain_id_plus_2_64]-reth
   - tests/spurious_dragon/eip155_simple_replay_attack_protection/test_chain_id.py::test_legacy_chain_id_over_64_bits[fork_Shanghai-blockchain_test_engine_x_from_state_test-case_smallest_65_bit_chain_id]-reth
 
-# The synchronous Engine path can retain parent storage after pre-Cancun SELFDESTRUCT.
-# https://github.com/paradigmxyz/reth/pull/28520
-ef-test-runner/enginetest:
-  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Paris-blockchain_test_engine-recreate_on_separate_block_False]
-  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Paris-blockchain_test_engine-recreate_on_separate_block_True]
-  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Shanghai-blockchain_test_engine-recreate_on_separate_block_False]
-  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Shanghai-blockchain_test_engine-recreate_on_separate_block_True]
-
 # Block import shares the post-fork deployment cases with engine fixtures.
 ef-test-runner/blocktest:
   - *post_fork_system_contract_deployments
