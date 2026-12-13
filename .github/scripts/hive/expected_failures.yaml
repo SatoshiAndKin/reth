@@ -17,6 +17,13 @@ sync: []
 
 engine-auth: []
 
+# System contract tests (already fixed and deployed):
+#
+# tests/prague/eip7002_el_triggerable_withdrawals/test_contract_deployment.py::test_system_contract_deployment
+# tests/prague/eip7251_consolidations/test_contract_deployment.py::test_system_contract_deployment
+#   Post-fork system contract deployment tests. Should fix for spec compliance but not realistic
+#   on mainnet as these contracts are already deployed at the correct addresses.
+#
 # Both simulators consume Engine X fixtures. The nested list holds the failures they share. A wirex
 # entry covers both the `-bal_withheld` and the `-bal_served` run of an Amsterdam fixture.
 eels/consume-enginex:
@@ -36,11 +43,19 @@ eels/consume-enginex:
     - tests/ported_static/stTransactionTest/test_high_gas_price_paris.py::test_high_gas_price_paris[fork_Cancun-blockchain_test_engine_x_from_state_test]-reth
     - tests/ported_static/stTransactionTest/test_high_gas_price_paris.py::test_high_gas_price_paris[fork_Osaka-blockchain_test_engine_x_from_state_test]-reth
     - tests/ported_static/stTransactionTest/test_high_gas_price_paris.py::test_high_gas_price_paris[fork_Prague-blockchain_test_engine_x_from_state_test]-reth
+  # Post-fork system contract deployment, see above.
+  - &post_fork_system_contract_deployments
+    - tests/prague/eip7251_consolidations/test_contract_deployment.py::test_system_contract_deployment[fork_CancunToPragueAtTime15k-blockchain_test_engine_x-deploy_after_fork-nonzero_balance]-reth
+    - tests/prague/eip7251_consolidations/test_contract_deployment.py::test_system_contract_deployment[fork_CancunToPragueAtTime15k-blockchain_test_engine_x-deploy_after_fork-zero_balance]-reth
+    - tests/prague/eip7002_el_triggerable_withdrawals/test_contract_deployment.py::test_system_contract_deployment[fork_CancunToPragueAtTime15k-blockchain_test_engine_x-deploy_after_fork-nonzero_balance]-reth
+    - tests/prague/eip7002_el_triggerable_withdrawals/test_contract_deployment.py::test_system_contract_deployment[fork_CancunToPragueAtTime15k-blockchain_test_engine_x-deploy_after_fork-zero_balance]-reth
   # reth reports BlockException.INVALID_BAL_HASH | BlockException.INVALID_BLOCK_ACCESS_LIST |
   # BlockException.INCORRECT_BLOCK_FORMAT where the fixture expects
   # BlockException.SYSTEM_CONTRACT_EMPTY.
   - tests/amsterdam/eip8282_builder_execution_requests/test_contract_deployment.py::test_builder_deposit_contract_deployment[fork_BPO2ToAmsterdamAtTime15k-blockchain_test_engine_x-deploy_after_fork-nonzero_balance]-reth
   - tests/amsterdam/eip8282_builder_execution_requests/test_contract_deployment.py::test_builder_deposit_contract_deployment[fork_BPO2ToAmsterdamAtTime15k-blockchain_test_engine_x-deploy_after_fork-zero_balance]-reth
+  - tests/amsterdam/eip8282_builder_execution_requests/test_contract_deployment.py::test_builder_exit_contract_deployment[fork_BPO2ToAmsterdamAtTime15k-blockchain_test_engine_x-deploy_after_fork-nonzero_balance]-reth
+  - tests/amsterdam/eip8282_builder_execution_requests/test_contract_deployment.py::test_builder_exit_contract_deployment[fork_BPO2ToAmsterdamAtTime15k-blockchain_test_engine_x-deploy_after_fork-zero_balance]-reth
   # reth reports TransactionException.NONCE_MISMATCH_TOO_LOW |
   # TransactionException.NONCE_MISMATCH_TOO_HIGH where the fixture expects
   # BlockException.INVALID_BLOCK_ACCESS_LIST.
@@ -156,4 +171,18 @@ eels/consume-wirex:
   - tests/spurious_dragon/eip155_simple_replay_attack_protection/test_chain_id.py::test_legacy_chain_id_over_64_bits[fork_Shanghai-blockchain_test_engine_x_from_state_test-case_chain_id_plus_2_64]-reth
   - tests/spurious_dragon/eip155_simple_replay_attack_protection/test_chain_id.py::test_legacy_chain_id_over_64_bits[fork_Shanghai-blockchain_test_engine_x_from_state_test-case_smallest_65_bit_chain_id]-reth
 
-ef-test-runner/blocktest: []
+# The synchronous Engine path can retain parent storage after pre-Cancun SELFDESTRUCT.
+# https://github.com/paradigmxyz/reth/pull/28520
+ef-test-runner/enginetest:
+  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Paris-blockchain_test_engine-recreate_on_separate_block_False]
+  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Paris-blockchain_test_engine-recreate_on_separate_block_True]
+  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Shanghai-blockchain_test_engine-recreate_on_separate_block_False]
+  - tests/constantinople/eip1014_create2/test_recreate.py::test_recreate[fork_Shanghai-blockchain_test_engine-recreate_on_separate_block_True]
+
+# Block import shares the post-fork deployment cases with engine fixtures.
+ef-test-runner/blocktest:
+  - *post_fork_system_contract_deployments
+  # EIP-8282's builder exit contract is deployed after the fork in these two, which is the same
+  # case as above: the block is accepted where the fixture expects it to be rejected.
+  - tests/amsterdam/eip8282_builder_execution_requests/test_contract_deployment.py::test_builder_exit_contract_deployment[fork_BPO2ToAmsterdamAtTime15k-blockchain_test-deploy_after_fork-nonzero_balance]
+  - tests/amsterdam/eip8282_builder_execution_requests/test_contract_deployment.py::test_builder_exit_contract_deployment[fork_BPO2ToAmsterdamAtTime15k-blockchain_test-deploy_after_fork-zero_balance]

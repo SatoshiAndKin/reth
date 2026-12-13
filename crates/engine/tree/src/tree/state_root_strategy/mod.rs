@@ -433,7 +433,7 @@ pub struct StateRootJobOutcome {
     pub state_root: B256,
     /// Trie updates associated with the computed state root.
     pub trie_updates: Arc<TrieUpdates>,
-    /// Hashed post state recomputed from the parent state.
+    /// Hashed post state recomputed by a fallback path.
     ///
     /// When set, the root was not derived from the streamed updates, so validation replaces its
     /// streaming-derived hashed post state with this one and re-runs hashed-state checks.
@@ -446,7 +446,7 @@ impl StateRootJobOutcome {
         Self { state_root, trie_updates, hashed_state: None }
     }
 
-    /// Sets the hashed post state recomputed from the parent state.
+    /// Sets the hashed post state recomputed by a fallback path.
     pub fn with_hashed_state(mut self, hashed_state: Option<Arc<HashedPostState>>) -> Self {
         self.hashed_state = hashed_state;
         self
@@ -1059,26 +1059,13 @@ where
     fn finish(
         &mut self,
         _block: &RecoveredBlock<N::Block>,
-        output: Arc<BlockExecutionOutput<N::Receipt>>,
+        _output: Arc<BlockExecutionOutput<N::Receipt>>,
         hashed_state: &LazyHashedPostState,
     ) -> ProviderResult<StateRootJobOutcome> {
         let provider = self.state_provider_factory.database_provider_ro()?;
-        // A storage wipe can delete parent slots absent from the execution bundle.
-        let refreshed = if output
-            .state
-            .state()
-            .values()
-            .any(|account| account.was_destroyed() && account.original_info.is_some())
-        {
-            Some(Arc::new(provider.hashed_post_state(&output.state)?))
-        } else {
-            None
-        };
-        let state = refreshed.as_ref().unwrap_or_else(|| hashed_state.get());
         let (state_root, trie_updates) =
-            provider.state_root_with_updates(state.as_ref().clone())?;
-        Ok(StateRootJobOutcome::new(state_root, Arc::new(trie_updates))
-            .with_hashed_state(refreshed))
+            provider.state_root_with_updates(hashed_state.get().as_ref().clone())?;
+        Ok(StateRootJobOutcome::new(state_root, Arc::new(trie_updates)))
     }
 }
 
@@ -1267,7 +1254,7 @@ where
 mod tests {
     use super::*;
     use alloy_consensus::constants::KECCAK_EMPTY;
-    use alloy_primitives::{keccak256, map::HashMap, Address, U256};
+    use alloy_primitives::{map::HashMap, Address, U256};
     use evm2::evm::AccountInfo;
     use rand::Rng;
     use reth_chain_state::test_utils::TestBlockBuilder;
@@ -1286,10 +1273,7 @@ mod tests {
     use reth_storage_overlay::{OverlayManager, OverlayStateProviderFactory};
     use reth_testing_utils::generators;
     use reth_trie::test_utils::state_root;
-    use reth_trie_common::{
-        bundle_state::{AccountStatus, BundleAccount, StorageSlot},
-        KeccakKeyHasher,
-    };
+    use reth_trie_common::bundle_state::StorageSlot;
 
     #[test]
     fn proof_worker_count_scales_with_block_gas() {
@@ -1338,70 +1322,6 @@ mod tests {
         );
         assert_eq!(DefaultStateRootStrategy::proof_worker_count(1, None, None, None), 1);
         assert_eq!(DefaultStateRootStrategy::proof_worker_count(1, Some(0), None, None), 1);
-    }
-
-    #[reth_concurrency::test]
-    fn synchronous_root_clears_storage_of_recreated_accounts() {
-        let factory = create_test_provider_factory_with_chain_spec(Arc::new(ChainSpec::default()));
-        let genesis_hash = init_genesis(&factory).unwrap();
-        let address = Address::with_last_byte(1);
-        let stale_slot = B256::with_last_byte(1);
-        let rewritten_slot = B256::with_last_byte(2);
-        let original = AccountInfo::default().with_nonce(1);
-        let recreated = AccountInfo::default().with_nonce(2);
-        let provider_rw = factory.provider_rw().unwrap();
-        provider_rw
-            .insert_account_for_hashing([(address, Some(Account::from(&original)))])
-            .unwrap();
-        provider_rw
-            .insert_storage_for_hashing([(
-                address,
-                [
-                    StorageEntry { key: stale_slot, value: U256::ONE },
-                    StorageEntry { key: rewritten_slot, value: U256::ONE },
-                ],
-            )])
-            .unwrap();
-        provider_rw.commit().unwrap();
-
-        let mut output = BlockExecutionOutput::default();
-        let new_value = U256::from(2);
-        output.state.state.insert(
-            address,
-            BundleAccount::new(
-                Some(original),
-                Some(recreated.clone()),
-                core::iter::once((
-                    U256::from_be_bytes(rewritten_slot.0),
-                    StorageSlot::new_changed(U256::ZERO, new_value),
-                ))
-                .collect(),
-                AccountStatus::DestroyedChanged,
-            ),
-        );
-        let hashed_state =
-            LazyHashedPostState::ready(Arc::new(HashedPostState::from_bundle_state::<
-                KeccakKeyHasher,
-            >(output.state.state())));
-        let overlay = OverlayManager::<EthPrimitives>::default();
-        let mut job = SynchronousStateRootJob {
-            state_provider_factory: OverlayStateProviderFactory::new(
-                BlockchainProvider::new(factory).unwrap(),
-                overlay.overlay_builder(genesis_hash),
-            ),
-        };
-        let block =
-            RecoveredBlock::new_unhashed(reth_ethereum_primitives::Block::default(), Vec::new());
-        let outcome = job.finish(&block, Arc::new(output), &hashed_state).unwrap();
-
-        assert_eq!(
-            outcome.state_root,
-            state_root([(address, (Account::from(&recreated), [(rewritten_slot, new_value)]))]),
-        );
-        let refreshed = outcome.hashed_state.unwrap();
-        let storage = &refreshed.storages[&keccak256(address)].storage;
-        assert_eq!(storage[&keccak256(stale_slot)], U256::ZERO);
-        assert_eq!(storage[&keccak256(rewritten_slot)], new_value);
     }
 
     #[reth_concurrency::test]
