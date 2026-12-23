@@ -58,7 +58,7 @@ jobs:
       - name: Run e2e tests
         run: |
           cargo nextest run \
-            --no-fail-fast \
+            --fail-fast \
             --locked --features "asm-keccak" \
             --workspace --test e2e_testsuite \
             --exclude 'example-*' \
