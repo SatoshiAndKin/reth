@@ -78,7 +78,7 @@ jobs:
   fuzz:
     name: tests with ${{ matrix.mode }}
     strategy:
-      fail-fast: false
+      fail-fast: true
       matrix:
         include:
           - mode: fuzz
