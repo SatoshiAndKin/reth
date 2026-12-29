@@ -643,10 +643,10 @@ ethereum_ssz = "0.10.4"
 ethereum_ssz_derive = "0.10.4"
 
 # allocators
-jemalloc_pprof = { version = "0.8", default-features = false }
-tikv-jemalloc-ctl = "0.6"
-tikv-jemalloc-sys = "0.6"
-tikv-jemallocator = "0.6"
+jemalloc_pprof = { version = "0.10.0", default-features = false }
+tikv-jemalloc-ctl = "0.8.0"
+tikv-jemalloc-sys = "0.8.0"
+tikv-jemallocator = "0.8.0"
 tracy-client = { version = "0.18.0", features = ["demangle"] }
 snmalloc-rs = { version = "0.3.7", features = ["build_cc"] }
 
