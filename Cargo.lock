@@ -132,9 +132,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-consensus"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5ab52ed42291916c408cc77fd83400d3b71c906b75aae0728c3f55aa47ecbe6c"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-eips",
  "alloy-primitives",
@@ -153,16 +152,14 @@ dependencies = [
  "rand 0.8.8",
  "secp256k1 0.30.0",
  "serde",
- "serde_json",
  "serde_with",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "alloy-consensus-any"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "6d971602c0b784d55941f70ac2a4991731f959aeb00fd3c62b48f62f1223b78c"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -175,8 +172,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-contract"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-dyn-abi",
@@ -193,7 +190,6 @@ dependencies = [
  "thiserror 2.0.21",
  "tokio",
  "tracing",
- "wasmtimer",
 ]
 
 [[package]]
@@ -276,9 +272,9 @@ dependencies = [
 
 [[package]]
 name = "alloy-eip8141"
-version = "0.2.0"
+version = "0.3.0"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "0a572d235bdc2034d1d25d12116f6ce12210cbff7e9ab987763f0f3d2bfcbf82"
+checksum = "a659a9ecc3839986f494ecad30d657a2c772ca26e82119939cf5b842218acad3"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -290,9 +286,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-eips"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5db131c562f39838fe25e22215c03c8431cca80d7d6780b8950d5d6290dbe3a4"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-eip2124",
  "alloy-eip2930",
@@ -318,9 +313,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-genesis"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e51839fd7c1f82e6506a4122a769166143347f3b9ca225f2d7353f92f85ca382"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-eips",
  "alloy-primitives",
@@ -329,6 +323,7 @@ dependencies = [
  "borsh",
  "serde",
  "serde_with",
+ "sonic-rs",
 ]
 
 [[package]]
@@ -372,23 +367,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-json-rpc"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8298c3fe4876c081ff1eb183cce4bddf0ead0b8b46ad44b8266f3fb02a26aca1"
-dependencies = [
- "alloy-primitives",
- "alloy-sol-types",
- "http",
- "serde",
- "serde_json",
- "thiserror 2.0.21",
- "tracing",
-]
-
-[[package]]
-name = "alloy-json-rpc"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "alloy-sol-types",
@@ -402,14 +382,13 @@ dependencies = [
 
 [[package]]
 name = "alloy-network"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2c2b2ff92853843b66dea504aafa51a3580db70a6287b1ae72838fdd6ed919d6"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-consensus-any",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (registry+https://github.com/rust-lang/crates.io-index)",
+ "alloy-json-rpc",
  "alloy-network-primitives",
  "alloy-primitives",
  "alloy-rpc-types-any",
@@ -422,15 +401,14 @@ dependencies = [
  "derive_more",
  "futures-utils-wasm",
  "serde",
- "serde_json",
+ "sonic-rs",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "alloy-network-primitives"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "b958a7f212cf0c5e76ed3aa1766ce7e1dd6fb067ed4684b02b221e06b28d50ba"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -441,9 +419,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-node-bindings"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "96dce0f046f219805be140aa113016faca701f774261ca50e6114600729944da"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-genesis",
  "alloy-hardforks 0.2.13",
@@ -454,7 +431,7 @@ dependencies = [
  "k256 0.13.4",
  "libc",
  "rand 0.8.8",
- "serde_json",
+ "sonic-rs",
  "tempfile",
  "thiserror 2.0.21",
  "tracing",
@@ -495,13 +472,13 @@ dependencies = [
 
 [[package]]
 name = "alloy-provider"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-chains",
  "alloy-consensus",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-network",
  "alloy-network-primitives",
  "alloy-primitives",
@@ -509,7 +486,7 @@ dependencies = [
  "alloy-rpc-client",
  "alloy-rpc-types-debug",
  "alloy-rpc-types-eth",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a)",
  "alloy-signer",
  "alloy-sol-types",
  "alloy-transport",
@@ -533,15 +510,14 @@ dependencies = [
  "tokio",
  "tracing",
  "url",
- "wasmtimer",
 ]
 
 [[package]]
 name = "alloy-pubsub"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-primitives",
  "alloy-transport",
  "auto_impl",
@@ -553,7 +529,6 @@ dependencies = [
  "tokio-stream",
  "tower",
  "tracing",
- "wasmtimer",
 ]
 
 [[package]]
@@ -580,10 +555,10 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-client"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-primitives",
  "alloy-pubsub",
  "alloy-transport",
@@ -599,14 +574,12 @@ dependencies = [
  "tower",
  "tracing",
  "url",
- "wasmtimer",
 ]
 
 [[package]]
 name = "alloy-rpc-types"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "28c10fd166e11e1218a2c8fa59225602136da3c9e0298f8a01b6d7b1640fb64a"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "alloy-rpc-types-engine",
@@ -617,9 +590,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-admin"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a3f227ad9fd5f0b5ae858473acd20b7429eb4f0f0521f186dea936e6d6e6805c"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-genesis",
  "alloy-primitives",
@@ -629,9 +601,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-anvil"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "bb512c76194eeb42f2f5db5ee65ac7522e0bb5dc967383e5426e7c1ba48365a7"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "alloy-rpc-types-eth",
@@ -641,9 +612,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-any"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "5550bbf1402d1c238add6a19919fcd66190fb59b96c8ffa98bdecfdae9a79a44"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus-any",
  "alloy-network-primitives",
@@ -651,14 +621,13 @@ dependencies = [
  "alloy-rpc-types-eth",
  "alloy-serde",
  "serde",
- "serde_json",
+ "sonic-rs",
 ]
 
 [[package]]
 name = "alloy-rpc-types-beacon"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "57326be37f301382c2bc24c04c48a5e999449592350c5d39d18c924e0d6bfa5d"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-eips",
  "alloy-primitives",
@@ -676,9 +645,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-debug"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "c5d26043c4dfadcceac6c161ef9b9e6cd050fe1a619ef439e5f9af1abb38cef6"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "alloy-rlp",
@@ -689,9 +657,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-engine"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fab4377d03650b6afb35f1f6dcf123cdc6046bf58022a3bfbc59ca96943ff252"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -710,13 +677,13 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-eth"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "f86ad9ec4154507ab53704c81c94502feea58bf9ab665a8bf41028e679959ea7"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-consensus-any",
  "alloy-eips",
+ "alloy-json-rpc",
  "alloy-network-primitives",
  "alloy-primitives",
  "alloy-rlp",
@@ -726,16 +693,15 @@ dependencies = [
  "arbitrary",
  "itertools 0.14.0",
  "serde",
- "serde_json",
  "serde_with",
+ "sonic-rs",
  "thiserror 2.0.21",
 ]
 
 [[package]]
 name = "alloy-rpc-types-mev"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "2828b422063dc9a2308636c1c712c81cb42ba138916d0c3a6f0d9ac8c2869941"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
@@ -748,9 +714,9 @@ dependencies = [
 
 [[package]]
 name = "alloy-rpc-types-trace"
-version = "2.7.0"
+version = "2.9.1"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "600fd9020bab4a7ab82b645256e7f0f9cd3dae5569b4ba1ecde214b456ea3a98"
+checksum = "d3894da089cb61256937efc035daa8690749a5af44f2c137098b31c4e0bac4d8"
 dependencies = [
  "alloy-primitives",
  "alloy-rpc-types-eth",
@@ -762,10 +728,23 @@ dependencies = [
 ]
 
 [[package]]
+name = "alloy-rpc-types-trace"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
+dependencies = [
+ "alloy-primitives",
+ "alloy-rpc-types-eth",
+ "alloy-serde",
+ "getrandom 0.3.4",
+ "serde",
+ "sonic-rs",
+ "thiserror 2.0.21",
+]
+
+[[package]]
 name = "alloy-rpc-types-txpool"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "db83bc74f1ca11b9315ebe7dc7e30790d6e9e7f868ce0c0bb38c0e67a73da29b"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "alloy-rpc-types-eth",
@@ -775,21 +754,20 @@ dependencies = [
 
 [[package]]
 name = "alloy-serde"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "91f8ede21a55491cdc0394efce1917f090db84638d52273546b4433970c76dc2"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "arbitrary",
+ "getrandom 0.3.4",
  "serde",
- "serde_json",
+ "sonic-rs",
 ]
 
 [[package]]
 name = "alloy-signer"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "fa689ab44ddcce7b5685736c611ef28637e0215a07443835dd8d0ee40f0ad516"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-primitives",
  "async-trait",
@@ -802,9 +780,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-signer-local"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "ab78f32b06fc14287b03512fc2d3a306c0b878f20b7342e8f124be099e622e92"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-consensus",
  "alloy-network",
@@ -891,10 +868,10 @@ dependencies = [
 
 [[package]]
 name = "alloy-transport"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "auto_impl",
  "base64 0.22.1",
  "derive_more",
@@ -902,23 +879,24 @@ dependencies = [
  "futures-utils-wasm",
  "parking_lot",
  "percent-encoding",
+ "pin-project",
  "serde",
  "thiserror 2.0.21",
  "tokio",
  "tower",
  "tracing",
  "url",
- "wasmtimer",
+ "wasm-bindgen",
 ]
 
 [[package]]
 name = "alloy-transport-http"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-transport",
- "itertools 0.13.0",
+ "itertools 0.14.0",
  "reqwest",
  "tower",
  "tracing",
@@ -927,10 +905,10 @@ dependencies = [
 
 [[package]]
 name = "alloy-transport-ipc"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-pubsub",
  "alloy-transport",
  "bytes",
@@ -946,8 +924,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-transport-ws"
-version = "2.7.0"
-source = "git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492#823238a15bb72893471659f79efd2d049ec77492"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "alloy-pubsub",
  "alloy-transport",
@@ -984,9 +962,8 @@ dependencies = [
 
 [[package]]
 name = "alloy-tx-macros"
-version = "2.7.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4e937f4b8a5c54091d0f7b4d53a15e14cb6834989f695a91aaa92ad77c29752f"
+version = "2.9.1"
+source = "git+https://github.com/SatoshiAndKin/alloy?rev=1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a#1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a"
 dependencies = [
  "darling 0.24.1",
  "proc-macro2",
@@ -3807,7 +3784,7 @@ dependencies = [
  "alloy-eips",
  "alloy-primitives",
  "alloy-rpc-types-eth",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "alloy-sol-types",
  "alloy-trie",
  "anstyle",
@@ -4315,7 +4292,7 @@ version = "0.0.0"
 dependencies = [
  "alloy-network",
  "alloy-primitives",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "clap",
  "eyre",
  "futures-util",
@@ -7138,15 +7115,9 @@ dependencies = [
 
 [[package]]
 name = "pin-project-lite"
-version = "0.2.17"
+version = "0.2.19"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "a89322df9ebe1c1578d689c92318e070967d1042b512afbe49518723f4e6d5cd"
-
-[[package]]
-name = "pin-utils"
-version = "0.1.0"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "8b870d8c151b6f2fb93e84a13146138f05d02ed11c7e7c54f8826aaaf7c9f184"
+checksum = "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe"
 
 [[package]]
 name = "pkcs8"
@@ -8442,7 +8413,7 @@ version = "2.12.1"
 dependencies = [
  "alloy-consensus",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-primitives",
  "alloy-provider",
  "alloy-rpc-types-engine",
@@ -9920,7 +9891,7 @@ dependencies = [
  "alloy-rpc-types-beacon",
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "alloy-signer",
  "alloy-sol-types",
  "enr",
@@ -10317,7 +10288,7 @@ dependencies = [
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
  "alloy-rpc-types-mev",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "alloy-rpc-types-txpool",
  "alloy-serde",
  "alloy-signer",
@@ -10383,7 +10354,7 @@ version = "2.12.1"
 dependencies = [
  "alloy-eips",
  "alloy-genesis",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-primitives",
  "alloy-rpc-types",
  "alloy-rpc-types-admin",
@@ -10393,7 +10364,7 @@ dependencies = [
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
  "alloy-rpc-types-mev",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "alloy-rpc-types-txpool",
  "alloy-serde",
  "evm2-inspectors",
@@ -10412,7 +10383,7 @@ name = "reth-rpc-builder"
 version = "2.12.1"
 dependencies = [
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-network",
  "alloy-primitives",
  "alloy-provider",
@@ -10420,7 +10391,7 @@ dependencies = [
  "alloy-rpc-types-engine",
  "alloy-rpc-types-eth",
  "alloy-rpc-types-mev",
- "alloy-rpc-types-trace",
+ "alloy-rpc-types-trace 2.9.1 (registry+https://github.com/rust-lang/crates.io-index)",
  "alloy-transport",
  "clap",
  "dyn-clone",
@@ -10477,7 +10448,7 @@ name = "reth-rpc-convert"
 version = "2.12.1"
 dependencies = [
  "alloy-consensus",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-network",
  "alloy-primitives",
  "alloy-rpc-types-eth",
@@ -10552,7 +10523,7 @@ dependencies = [
  "alloy-dyn-abi",
  "alloy-eip7928",
  "alloy-eips",
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-network",
  "alloy-primitives",
  "alloy-rlp",
@@ -10646,7 +10617,7 @@ dependencies = [
 name = "reth-rpc-layer"
 version = "2.12.1"
 dependencies = [
- "alloy-json-rpc 2.7.0 (git+https://github.com/SatoshiAndKin/alloy.git?rev=823238a15bb72893471659f79efd2d049ec77492)",
+ "alloy-json-rpc",
  "alloy-rpc-types-engine",
  "brotli",
  "bytes",
@@ -11834,9 +11805,9 @@ checksum = "cd0b0ec5f1c1ca621c432a25813d8d60c88abe6d3e08a3eb9cf37d97a0fe3d73"
 
 [[package]]
 name = "serde"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "4148590afebada386688f18773da617792bf2ef03ffc1e4cbd2b1d45b023e0ba"
+checksum = "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9"
 dependencies = [
  "serde_core",
  "serde_derive",
@@ -11864,18 +11835,18 @@ dependencies = [
 
 [[package]]
 name = "serde_core"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "67dca2c9c51e58a4791a4b1ed58308b39c64224d349a935ab5039aa360942a48"
+checksum = "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28"
 dependencies = [
  "serde_derive",
 ]
 
 [[package]]
 name = "serde_derive"
-version = "1.0.229"
+version = "1.0.230"
 source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "e7a5d71263a5a7d47b41f6b3f06ba276f10cc18b0931f1799f710578e2309348"
+checksum = "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e"
 dependencies = [
  "proc-macro2",
  "quote",
@@ -13751,20 +13722,6 @@ dependencies = [
  "wasm-bindgen",
  "wasm-bindgen-futures",
  "web-sys",
-]
-
-[[package]]
-name = "wasmtimer"
-version = "0.4.3"
-source = "registry+https://github.com/rust-lang/crates.io-index"
-checksum = "1c598d6b99ea013e35844697fc4670d08339d5cda15588f193c6beedd12f644b"
-dependencies = [
- "futures",
- "js-sys",
- "parking_lot",
- "pin-utils",
- "slab",
- "wasm-bindgen",
 ]
 
 [[package]]
