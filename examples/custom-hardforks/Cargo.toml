@@ -9,7 +9,7 @@ publish = false
 # Core Reth dependencies for chain specs and hardforks
 reth-chainspec.workspace = true
 reth-network-peers.workspace = true
-alloy-genesis.workspace = true
+alloy-genesis = { workspace = true, features = ["std"] }
 alloy-consensus.workspace = true
 alloy-primitives.workspace = true
 alloy-eips.workspace = true
