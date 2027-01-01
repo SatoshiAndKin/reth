@@ -150,12 +150,13 @@ mod tests {
     fn genesis_config_fields_are_kept() {
         let mut genesis = MAINNET.genesis().clone();
         genesis.config.chain_id = 1337;
-        genesis.config.extra_fields.insert("custom".to_string(), serde_json::json!(true));
+        let custom = serde_json::from_str("true").unwrap();
+        genesis.config.extra_fields.insert("custom".to_string(), custom);
         let spec = ChainSpec::from(genesis);
 
         let config = chain_config(&spec);
         assert_eq!(config.chain_id, 1337);
-        assert_eq!(config.extra_fields.get("custom"), Some(&serde_json::json!(true)));
+        assert_eq!(serde_json::to_string(&config.extra_fields["custom"]).unwrap(), "true");
     }
 
     #[test]
