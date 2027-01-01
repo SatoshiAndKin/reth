@@ -21,6 +21,9 @@
       },
     },
   },
+  "patchedDependencies": {
+    "vocs@2.0.11": "patches/vocs@2.0.11.patch",
+  },
   "overrides": {
     "katex": "0.18.2",
     "toml": "5.0.1",

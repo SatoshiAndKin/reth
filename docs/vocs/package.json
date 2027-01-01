@@ -5,13 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vocs dev",
-    "build": "bash scripts/build-cargo-docs.sh && vocs build && bun scripts/fix-rustdocs-navigation.ts && bun scripts/generate-redirects.ts && bun scripts/inject-cargo-docs.ts && bun scripts/fix-search-index.ts",
+    "build": "bash scripts/build-cargo-docs.sh && vocs build && bun scripts/generate-redirects.ts && bun scripts/inject-cargo-docs.ts && bun scripts/fix-search-index.ts",
     "preview": "vocs preview",
     "check-links": "bun scripts/check-links.ts",
     "generate-redirects": "bun scripts/generate-redirects.ts",
     "build-cargo-docs": "bash scripts/build-cargo-docs.sh",
-    "inject-cargo-docs": "bun scripts/inject-cargo-docs.ts",
-    "fix-rustdocs-navigation": "bun scripts/fix-rustdocs-navigation.ts"
+    "inject-cargo-docs": "bun scripts/inject-cargo-docs.ts"
   },
   "dependencies": {
     "mermaid": "^11",
@@ -31,5 +30,8 @@
   "overrides": {
     "katex": "0.18.2",
     "toml": "5.0.1"
+  },
+  "patchedDependencies": {
+    "vocs@2.0.11": "patches/vocs@2.0.11.patch"
   }
 }
