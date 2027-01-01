@@ -287,13 +287,7 @@ async fn test_eth_subscribe_syncing_releases_permit_on_unsubscribe() {
             }
         };
 
-        let initial = tokio::time::timeout(Duration::from_secs(5), client.receive())
-            .await
-            .expect("timed out waiting for initial syncing status")
-            .unwrap();
-        let initial: Value = serde_json::from_str(&initial).unwrap();
-        assert_eq!(initial["params"]["subscription"], sub_id);
-        assert_eq!(initial["params"]["result"], Value::Bool(false));
+        assert_initial_syncing_status(&mut client, &sub_id).await;
 
         let response = ws_call(&mut client, "eth_unsubscribe", serde_json::json!([sub_id])).await;
         assert_eq!(response["result"], Value::Bool(true), "{response}");
@@ -312,6 +306,16 @@ async fn ws_call(client: &mut WebSocketTestClient, method: &str, params: Value) 
     serde_json::from_str(&response).unwrap()
 }
 
+async fn assert_initial_syncing_status(client: &mut WebSocketTestClient, sub_id: &Value) {
+    let initial = tokio::time::timeout(Duration::from_secs(5), client.receive())
+        .await
+        .expect("timed out waiting for initial syncing status")
+        .unwrap();
+    let initial: Value = serde_json::from_str(&initial).unwrap();
+    assert_eq!(&initial["params"]["subscription"], sub_id);
+    assert_eq!(initial["params"]["result"], Value::Bool(false));
+}
+
 #[tokio::test(flavor = "multi_thread")]
 async fn test_eth_subscribe_syncing_task_exits_on_disconnect() {
     reth_tracing::init_test_tracing();
@@ -326,11 +330,12 @@ async fn test_eth_subscribe_syncing_task_exits_on_disconnect() {
     tokio::time::sleep(Duration::from_millis(500)).await;
     let baseline = metrics.num_alive_tasks();
 
-    // Raw `eth_subscribe` calls: alloy neither deduplicates nor unsubscribes them, so the server
-    // keeps one task per call until the connection closes.
-    let client = handle.ws_client().await.unwrap();
+    // Use a raw WebSocket so the client does not unsubscribe from unsolicited notifications.
+    let mut client = WebSocketTestClient::new(handle.ws_local_addr().unwrap()).await.unwrap();
     for _ in 0..SUBSCRIPTIONS {
-        let _: Value = client.request("eth_subscribe", ("syncing",)).await.unwrap();
+        let response = ws_call(&mut client, "eth_subscribe", serde_json::json!(["syncing"])).await;
+        let sub_id = response.get("result").expect("syncing subscription rejected");
+        assert_initial_syncing_status(&mut client, sub_id).await;
     }
     let deadline = Instant::now() + Duration::from_secs(5);
     while metrics.num_alive_tasks() < baseline + SUBSCRIPTIONS && Instant::now() < deadline {
