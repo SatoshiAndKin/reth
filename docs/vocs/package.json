@@ -5,13 +5,12 @@
   "type": "module",
   "scripts": {
     "dev": "vocs dev",
-    "build": "bash scripts/build-cargo-docs.sh && vocs build && bun scripts/fix-rustdocs-navigation.ts && bun scripts/generate-redirects.ts && bun scripts/inject-cargo-docs.ts && bun scripts/fix-search-index.ts",
+    "build": "bash scripts/build-cargo-docs.sh && vocs build && bun scripts/generate-redirects.ts && bun scripts/inject-cargo-docs.ts && bun scripts/fix-search-index.ts",
     "preview": "vocs preview",
     "check-links": "bun scripts/check-links.ts",
     "generate-redirects": "bun scripts/generate-redirects.ts",
     "build-cargo-docs": "bash scripts/build-cargo-docs.sh",
-    "inject-cargo-docs": "bun scripts/inject-cargo-docs.ts",
-    "fix-rustdocs-navigation": "bun scripts/fix-rustdocs-navigation.ts"
+    "inject-cargo-docs": "bun scripts/inject-cargo-docs.ts"
   },
   "dependencies": {
     "mermaid": "^11",
@@ -24,8 +23,15 @@
   "devDependencies": {
     "@types/node": "^24.12.2",
     "@types/react": "^19.2.14",
-    "glob": "^14.0.2",
+    "glob": "^15.0.14",
     "typescript": "^5.9.3",
-    "vite": "^8.1.6"
+    "vite": "^8.4.6"
+  },
+  "overrides": {
+    "katex": "0.18.2",
+    "toml": "5.0.1"
+  },
+  "patchedDependencies": {
+    "vocs@2.0.11": "patches/vocs@2.0.11.patch"
   }
 }

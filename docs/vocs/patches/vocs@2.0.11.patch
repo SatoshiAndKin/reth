@@ -1,0 +1,14 @@
+diff --git a/dist/react/Link.js b/dist/react/Link.js
+index 0ae974400e2b419fbbd25d7a77ac6220f49ac46a..8a5346ab9bcdaba48fe39218bde7024948858ea0 100644
+--- a/dist/react/Link.js
++++ b/dist/react/Link.js
+@@ -53,6 +53,9 @@ export function Link(props) {
+     const { to, unstable_prefetchOnEnter = true, unstable_prefetchOnView = true, ...rest } = props;
+     const { path } = useRouter();
+     const prefetchOnView = useViewportPrefetchReady(Boolean(unstable_prefetchOnView));
++    // Rustdocs are static files outside the Vocs router.
++    if (to === '/docs' || to?.startsWith('/docs/'))
++        return _jsx("a", { ...rest, href: to });
+     if (Path.isExternal(props.to))
+         return _jsx("a", { ...rest, href: props.to, rel: "noopener noreferrer", target: "_blank" });
+     const [before, after] = (props.to || '').split('#');
