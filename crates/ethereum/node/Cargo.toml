@@ -102,7 +102,8 @@ serde_json.workspace = true
 rand.workspace = true
 serde.workspace = true
 enr = { workspace = true, features = ["rust-secp256k1"] }
-alloy-rpc-types-trace.workspace = true
+# RPC tests exchange these types with the provider from this Alloy revision.
+alloy-rpc-types-trace = { git = "https://github.com/SatoshiAndKin/alloy", rev = "1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a", default-features = false }
 similar-asserts.workspace = true
 reqwest.workspace = true
 reth-rpc-layer.workspace = true
