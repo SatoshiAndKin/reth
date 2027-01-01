@@ -729,4 +729,4 @@ alloy-transport-http = { git = "https://github.com/SatoshiAndKin/alloy", rev = "
 alloy-transport-ipc = { git = "https://github.com/SatoshiAndKin/alloy", rev = "1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a" }
 alloy-transport-ws = { git = "https://github.com/SatoshiAndKin/alloy", rev = "1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a" }
 alloy-tx-macros = { git = "https://github.com/SatoshiAndKin/alloy", rev = "1f0fa5c98ffdc32cf9f684cfcbfbe4a5e42dd52a" }
-reqwest = { git = "https://github.com/SatoshiAndKin/reqwest.git", rev = "b5628aab0d0a7138dda27813edca292837df748c" }
+reqwest = { git = "https://github.com/SatoshiAndKin/reqwest.git", rev = "eb95d20c7008897ee91f705b76f5700b2a34fd2a" }
